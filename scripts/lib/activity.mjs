@@ -22,10 +22,13 @@
 // Corrected 2026-11-04. This said ARC_D was the one library path, which
 // BASELINE's own mail flap had already made false.
 //
-// "Comes from" means path data. Two shipped marks follow a lucide glyph's
-// PROPORTIONS, the agent-approval shield and the workflow pair, because those
-// are shapes users already know; both are rebuilt here from named constants in
-// this set's own arcs and lines, and THIRD-PARTY-NOTICES.md records each.
+// "Comes from" means path data. Where users already know a shape, a shipped
+// mark borrows a lucide PROPORTION: the envelope's full-bleed flap (Mail), the
+// working rings' three-quarter arc (LoaderCircle, DASH_SPINNER's 75 / 25), the
+// agent-approval shield, and the workflow pair. Each is rebuilt here from
+// named constants in this set's own lines and arcs. THIRD-PARTY-NOTICES.md has
+// an entry for the shield and for the workflow pair and names the Mail flap as
+// a precedent in its kanban entry; the arc ratio has no entry of its own.
 //
 // The set SHIPS. Direction d1 was picked from exploration/activity/compare.html
 // and promoted, and fourteen marks live in assets/activity/ today (nine until

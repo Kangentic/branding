@@ -3188,7 +3188,7 @@ ${motionCss()}
     <h2>Measured</h2>
     <p>The connector moves <b>${linkInk.visible.toFixed(1)} units</b> that a reader can see, against the terminal prompt's ${pInk.toFixed(1)}, so <b>${Math.round((linkInk.visible / pInk) * 100)}% of the terminal's moving ink</b>. At the rail's 20px that is ${px(linkInk.visible, 20)}px, more than terminal-working moves at its own 14px sidebar size (${px(pInk, 14)}px). The connector's two straight runs sit on whole units, so at 12 and 20 one edge of each lands on a pixel boundary. The terminal's prompt bar sits on a half unit and never does.</p>
     ${wMeasured()}
-    <p>Contrast is not this package's to set, because the marks ship currentColor, but it decides how the light rail looks. The working green <b>${DESK.active} measures ${contrast(DESK.active, RAIL_LIGHT.panel)}:1 on the light rail</b>, and ${contrast(DESK.active, RAIL_DARK.panel)}:1 on the dark one. Terminal-working already draws in that green on the same ground in the title bar, so the pair adds no new weakness, but a blinking stroke on the light rail is the faintest thing on this page.</p>
+    <p>Contrast is not this package's to set, because the marks ship currentColor, but it decides how the light rail looks. The working green <b>${DESK.active} measures ${contrast(DESK.active, RAIL_LIGHT.panel)}:1 on the light rail</b>, and ${contrast(DESK.active, RAIL_DARK.panel)}:1 on the dark one. Terminal-working already draws in that green in the title bar, so the pair adds no new weakness, but a blinking stroke on the light rail is the faintest thing on this page.</p>
   </section>
 
   <section>

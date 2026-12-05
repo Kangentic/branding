@@ -329,10 +329,12 @@ is owned here to prevent.
 
   And the multi-subpath case, which the workflow pair is the first outline to
   use: the bound walks EVERY subpath of the one outline path, not only the
-  first. Verified to bite 2026-12-05 by moving `WORKFLOW.b`, the second box's
-  corner, to 13.5, regenerating so byte equality passed, then running the gate.
-  The first box was untouched, so a bound that stopped at the first `Z` would
-  have passed:
+  first. The shipped PASS already shows the keyline half: a bound that stopped
+  at the first `Z` would measure x 3..11 and fail the correct drawing. The
+  lattice half was verified to bite 2026-12-05 by moving `WORKFLOW.b`, the
+  second box's corner, to 13.5, regenerating so byte equality passed, then
+  running the gate. The first box was untouched, so every 21.5 below can only
+  have come from the second subpath:
 
   ```
   ACTIVITY  FAIL
