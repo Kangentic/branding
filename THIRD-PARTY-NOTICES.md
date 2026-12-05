@@ -54,6 +54,36 @@ nothing being copied holds for the published package, not for this repository:
 `terminal` and `circle-pause` (lucide's `pause-circle`) are Feather-derived, so
 the MIT notice below applies to those three and the ISC notice to the other six.
 
+**Where, fourth:** `scripts/lib/activity.mjs`, the workflow pair
+(`assets/activity/workflow-idle.svg` and `workflow-working.svg`), added
+2026-12-05 for the desktop app rail's Workflows item.
+
+**What was used:** the proportions of lucide's `workflow`, the glyph the rail
+item drew before this pair: two 8 x 8 boxes at radius 2, top-left at 3,3 and
+bottom-right at 13,13, joined by an elbow down out of the first box's bottom
+centre and across into the second box's left centre, turning at radius 2. The
+shape is kept because users already know it as Workflows.
+
+**How it was used:** the same way as the shield above. The shape is rebuilt from
+named constants (`WORKFLOW`) in absolute lines and circular arcs, with both boxes
+as subpaths of one outline. No lucide path string or file is copied or
+distributed. lucide's layout already sat on this set's grid, so the numbers
+match lucide's; the markup does not.
+
+**Where, fifth:** `scripts/lib/activity.mjs`, `RAIL_NEIGHBOURS` (added
+2026-12-05), which the review page `exploration/activity/workflow.html` draws.
+
+**What was used:** the path data of the six lucide glyphs on the desktop app's
+rail (`folder`, `command`, `square-activity`, `brain`, `chart-column` and
+`workflow`), copied verbatim from lucide-react 1.84.0, for the reason
+`CARD_NEIGHBOURS` exists: the pair is judged beside its real neighbours.
+
+**How it was used:** as comparison data for a review page, like the third entry:
+`scripts/` and `exploration/` never reach npm, and no shipped asset contains
+these paths. Feather ships a `folder` and a `command`, so those two may be
+Feather-derived under MIT; that was not verified when this entry was written
+(2026-12-05). Feather has no counterpart by name for the other four.
+
 lucide carries two licences: ISC for the project, and MIT for the icons it
 inherited from Feather. `square-kanban` is NOT one of the Feather-derived
 icons, so only the ISC notice applies to the first entry. Reproduced in full:

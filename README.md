@@ -134,12 +134,13 @@ Rules worth knowing before you build your own player:
 
 ## Activity icons
 
-`assets/activity/` holds the agent, Command Terminal and pause/stop status
-marks this package owns for the desktop app, the mobile app and the website to
-render in-app. Twelve marks over eight silhouettes (as `activity.json` counts
-them, the pause and stop rings separately), on one 24 grid with an 18-unit
-layout slot and a 2px stroke. The slot fixes WIDTH; each form takes the height
-it needs, so the ring, the chip and the flag fill 18x18, the envelope is 18x16,
+`assets/activity/` holds the agent, Command Terminal, workflow rail and
+pause/stop status marks this package owns for the desktop app, the mobile app
+and the website to render in-app. Fourteen marks over nine silhouettes (as
+`activity.json` counts them, the pause and stop rings separately), on one 24
+grid with an 18-unit layout slot and a 2px stroke. The slot fixes WIDTH; each
+form takes the height it needs, so the ring, the chip, the flag and the two
+workflow boxes fill 18x18, the envelope is 18x16,
 the speech bubble is an 18x14 body with a tail that brings it to 18 tall, and
 the shield is 18x20, overshooting the slot by a unit at its peak and its point,
 with two opposite quarters solid.
@@ -153,6 +154,8 @@ agent-stopped           flag            stopped, needs you, static
 terminal-idle           prompt chip     needs you, static
 terminal-working        prompt chip     working, prompt blinking
 terminal-new            plus chip       the new-terminal action
+workflow-idle           two boxes       workflows rail item, nothing running; amber when one needs you, static
+workflow-working        two boxes       a workflow running, connector blinking
 control-pause-idle      ring + bars     needs you, static
 control-pause-working   ring + bars     working, spinning
 control-stop-idle       ring + square   needs you, static
@@ -173,6 +176,15 @@ between them, so each one has to hold at the 12px floor:
 - `agent-idle`, the envelope: the turn finished and nothing is pending.
 
 A wait whose kind the agent does not report takes the bubble.
+
+The workflow pair is the rail's Workflows item, and it has three states but two
+files. Draw `workflow-idle` in your muted tone while nothing runs,
+`workflow-working` in your working tone while a workflow runs (the boxes hold
+and the connector blinks, as the terminal's prompt does), and `workflow-idle`
+again, still, in your attention tone when a workflow needs you. There is no
+third file to look for: `workflow-idle` is the one `-idle` mark whose manifest
+`tone` is `rest` rather than `attention`, because the rail item is grey most of
+the time, and its `role` says the attention tone is how needs-you is drawn.
 
 The envelope is also the COUNTING mark. A surface that counts agents rather
 than showing one (a sidebar row, a monitor summary) keeps a single idle count

@@ -23,7 +23,7 @@ scripts/lib/sprite.mjs    THE sprite engine: token palette, canonical Overseer
                           (Both libs: the only place their geometry is declared.)
 scripts/lib/activity.mjs  THE activity icon geometry: one 18-unit layout slot on
                           a 24 grid with each form sized optically inside it,
-                          stroke 2, currentColor; the twelve shipped marks, the
+                          stroke 2, currentColor; the fourteen shipped marks, the
                           retired candidates and envelope boxes with their dated
                           reasons, the march/spin motion contract, and
                           strokeCoverage(), the pixel-hinting scorer every
@@ -85,8 +85,9 @@ assets/                   Canonical vectors: brandmark{,-small,-filled,-mono,
                           mascot/overseer{,-blink,-wave}.svg
                           (mascot + animation pose frames) +
                           activity/*.svg + activity.{css,json} (the agent,
-                          terminal and control status marks consumers render
-                          in-app; currentColor, tinted by each surface) +
+                          terminal, workflow rail and control status marks
+                          consumers render in-app; currentColor, tinted by
+                          each surface) +
                           ui/*.svg + ui.json (the navigation glyphs: kanban.svg
                           is the Board mark for the mobile tab, the desktop app
                           and the website) + pointer/pointer{,-ring}.svg +
