@@ -2247,13 +2247,16 @@ export const stopped = (id = STOPPED_DEFAULT) => {
 //     (workflowCornerGap()): 1.2px at 12, 1.7 at 16, 2.1 at 20. In the blink's
 //     trough it is the only thing keeping two boxes from reading as one shape,
 //     and the x8 pixel sheet shows two clean boxes at 12.
-//   - The connector's straight runs sit on whole units (x 7, y 17), so at 12
-//     and 20 one edge of each lands on a pixel boundary. The terminal's prompt
-//     bar sits on y 14.5 and never does.
+//   - The connector's straight runs sit on whole units (x 7, y 17). By
+//     softnessAt() at dpr 1 (0 is both edges on a pixel boundary), they are
+//     0.00 at 12px and 0.33 at 16 and 20, where the terminal's prompt bar on
+//     y 14.5 is 0.50 at 12 and 0.33 at 16 and 20. At 14, a size the rail does
+//     not use, the connector is the softer of the two (0.83 against 0.17). The
+//     box edges are 0.00 at 12 and 0.50 at 16 and 20.
 //   - Contrast is the consumer's, since the marks ship currentColor: the
 //     desktop's --kng-active #34d399 is 1.76:1 on the light rail (#f5f5f4) and
 //     9.22:1 on the dark one (#18181b). terminal-working already draws that
-//     green on the same ground, so the pair adds no new weakness.
+//     green in the title bar, so the pair adds no new weakness.
 //
 // Rejected, with their reasons:
 //   - The canvas's soft ease-in-out fade for 2A: it would be a second blink
@@ -3003,9 +3006,11 @@ export function manifest() {
   // claim the set does not support, so say null instead. Today it is 3 spin to 2
   // blink, with nothing marching.
   //
-  // Corrected 2026-12-05. This read "3 spin to 1 march" from 2026-08-07, when the
-  // chip moved from the march to the blink and nothing re-read this line; the
-  // workflow pair's blink is what brought it back into view.
+  // Corrected 2026-12-05. This read "3 spin to 1 march", and it was never true:
+  // it was written on 2026-08-06 in the same commit that moved the chip from the
+  // march to the blink, so the count described the set one step before the
+  // change it shipped with. The workflow pair's blink is what brought it back
+  // into view.
   const tally = {};
   for (const m of shippedSet().marks) if (m.motion) tally[m.motion] = (tally[m.motion] ?? 0) + 1;
   const ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || a.localeCompare(b));
