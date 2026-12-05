@@ -2,7 +2,7 @@
 // harness that chose them.
 //
 // Writes TWO kinds of output, and the distinction matters:
-//   assets/activity/       SHIPPED. Twelve marks + activity.css + activity.json.
+//   assets/activity/       SHIPPED. Fourteen marks + activity.css + activity.json.
 //                          Held to byte determinism by the release gate.
 //   exploration/activity/  REVIEW. compare.html and the size strips. Exempt.
 //
@@ -69,6 +69,14 @@ import {
   aggregate,
   STOPPED_CANDIDATES,
   stopped,
+  WORKFLOW,
+  workflowLinkInk,
+  promptInk,
+  workflowCornerGap,
+  RAIL_NEIGHBOURS,
+  railNeighbourSvg,
+  BLINK_MS,
+  BLINK_REST_OPACITY,
   neighbourSvg,
   solidRing,
 } from "./lib/activity.mjs";
@@ -239,14 +247,15 @@ const ids = (list) => list.map((d) => d.id.toUpperCase()).join(", ");
 const toneOf = (g, mark) =>
   mark.tone === "active" ? g.active : mark.tone === "attention" ? g.attention : mark.tone === "rest" ? g.rest : g.fg;
 
-// The set's TWELVE marks and where each one lives, so the section reads as a
+// The set's FOURTEEN marks and where each one lives, so the section reads as a
 // set rather than as three indicators with two buttons bolted on.
 //
-// Twelve as of 2026-11-04, when agent-stopped joined. Its entry names where it
-// WILL render, not where it does: Kangentic #994 adopts it, and a present-tense
-// call site would be a status claim. agent-question and agent-approval joined
-// the same way on 2026-10-29, and their entries are left as that release wrote
-// them.
+// Fourteen as of 2026-12-05, when workflow-idle and workflow-working joined for
+// the app rail's Workflows item (Kangentic #1351). Their entries name where they
+// WILL render, as agent-stopped's did: twelve as of 2026-11-04, when it joined,
+// with Kangentic #994 adopting it, because a present-tense call site would be a
+// status claim. agent-question and agent-approval joined the same way on
+// 2026-10-29, and their entries are left as that release wrote them.
 //
 // Corrected 2026-07-31. The comment said "five marks", the table listed eight
 // keys, and the set is nine - `terminal-new` was absent. Five is the count of
@@ -263,6 +272,8 @@ const MARK_ROLES = {
   "terminal-idle": "sidebar 14, title bar 20",
   "terminal-working": "sidebar 14, title bar 20",
   "terminal-new": "sidebar 14, title bar 20",
+  "workflow-idle": "pending adoption: desktop app rail 20",
+  "workflow-working": "pending adoption: desktop app rail 20",
   "control-pause-idle": "task detail header 20",
   "control-pause-working": "task detail header 20",
   "control-stop-idle": "Command Terminal header 20",
@@ -2813,3 +2824,402 @@ ${motionCss()}
 `;
 await writeFile(join(OUT, "stopped.html"), sPage);
 console.log(`Wrote the stopped round (${S_OFFERED.length} selected, ${S_DROPPED.length} not chosen) and the shield's line (${SH_ROWS.length} options) -> exploration/activity/stopped.html + _stopped-zoom-*.png + _shield-zoom-*.png`);
+
+// ---------------------------------------------------------------------------
+// THE WORKFLOW ROUND, 2026-12-05 (Kangentic #1351). Review artifacts only.
+//
+// The rail's Workflows item, idle and working. The silhouette and the motion
+// were picked upstream (option 2A on the #1351 canvas: the connector blinks), so
+// this page puts ONE drawing beside the current state, on the surface that will
+// draw it: the desktop app's rail, read off AppRail.tsx (a 64px rail of 56px
+// tiles, a 20px icon over an 11px/500 word) in the dark and light themes'
+// tokens from src/renderer/index.css. Signed off 2026-12-05 and promoted into
+// d1 the same day, so the pair now renders as the SHIPPED marks, the stopped
+// round's pattern, and the page shows exactly what assets/ holds.
+//
+// workflow.html is self-contained, with the PNGs as data URIs, for the same
+// reason stopped.html is: it is published exactly as written.
+// ---------------------------------------------------------------------------
+
+// The rail's two grounds. `rest` is the rail's own muted foreground, which is
+// what a rail item is drawn in when nothing is happening; the two status tokens
+// are --kng-active and --kng-attention, which no theme overrides.
+const RAIL_DARK = {
+  id: "rail-dark",
+  label: "Desktop, dark",
+  note: "the default zinc theme",
+  bg: "#0f0f11",
+  panel: "#18181b",
+  hover: "#3f3f46",
+  fg: "#f4f4f5",
+  soft: "#a1a1aa",
+  edge: "#3f3f46",
+  attention: DESK.attention,
+  active: DESK.active,
+  rest: "#a1a1aa",
+};
+const RAIL_LIGHT = {
+  id: "rail-light",
+  label: "Desktop, light",
+  note: "stone, the same two status tokens",
+  bg: "#e7e5e4",
+  panel: "#f5f5f4",
+  hover: "#e7e5e4",
+  fg: "#1c1917",
+  soft: "#57534e",
+  edge: "#d6d3d1",
+  attention: DESK.attention,
+  active: DESK.active,
+  rest: "#57534e",
+};
+const RAILS = [RAIL_DARK, RAIL_LIGHT];
+
+const WF_IDLE = shipped("workflow-idle");
+const WF_WORKING = shipped("workflow-working");
+const T_IDLE = shipped("terminal-idle");
+const T_WORKING = shipped("terminal-working");
+
+// WCAG relative-luminance contrast, for the one number this page states about a
+// consumer token rather than about geometry.
+const lumOf = (hex) => {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+};
+const contrast = (a, b) => {
+  const [hi, lo] = [lumOf(a), lumOf(b)].sort((x, y) => y - x);
+  return ((hi + 0.05) / (lo + 0.05)).toFixed(2);
+};
+
+// One mark as inline SVG at a size, in a colour. `phase` freezes a blinking
+// part: "lit" draws it at full strength, "trough" at the shipped trough opacity,
+// and anything else leaves the shipped animation class on it.
+const wfInk = (color, mark, size, phase = "live") => {
+  let svg = markSvg(mark, { size, resting: phase === "lit" });
+  if (phase === "trough") svg = svg.replace(`<g class="kng-blink">`, `<g opacity="${BLINK_REST_OPACITY}">`);
+  if (phase === "fade") svg = svg.replace(`<g class="kng-blink">`, `<g class="wf-fade">`);
+  return `<span class="ink" style="color:${color}">${svg}</span>`;
+};
+const stockInk = (color, size) => `<span class="ink" style="color:${color}">${railNeighbourSvg("workflow", { size })}</span>`;
+
+// ---- The rail -----------------------------------------------------------------
+
+// Each state as the rail draws it. `lit` is the page-open tile; `tone` names the
+// ground token the icon takes. The word under it stays the rail's own colour in
+// every state, as the #1351 canvas drew it.
+const RAIL_STATES = [
+  { id: "nothing running", idle: true, tone: "rest", lit: false },
+  { id: "working", idle: false, tone: "active", lit: false },
+  { id: "needs you", idle: true, tone: "attention", lit: false },
+  { id: "page open, working", idle: false, tone: "active", lit: true },
+];
+
+const railItem = (r, icon, name, lit = false) =>
+  `<span class="ri${lit ? " ri--lit" : ""}" style="color:${lit ? r.fg : r.soft}${lit ? `;background:${r.hover}` : ""}">${icon}<span class="ri-name">${name}</span></span>`;
+
+function railMock(r, st, after) {
+  const tone = r[st.tone];
+  const wf = after ? wfInk(tone, st.idle ? WF_IDLE : WF_WORKING, 20) : stockInk(tone, 20);
+  const n = (name) => `<span class="ink">${railNeighbourSvg(name, { size: 20 })}</span>`;
+  return `<figure class="rail-fig"><div class="rail" style="background:${r.panel};border-right-color:${r.edge}">
+      ${railItem(r, n("folder"), "Projects", !st.lit)}
+      ${railItem(r, n("command"), "Find")}
+      <span class="rail-rule" style="background:${r.edge}"></span>
+      ${railItem(r, n("square-activity"), "Monitor")}
+      ${railItem(r, n("brain"), "Graph")}
+      ${railItem(r, n("chart-column"), "Usage")}
+      ${railItem(r, wf, "Workflows", st.lit)}
+    </div><figcaption>${st.id}</figcaption></figure>`;
+}
+
+const wTile = (r, body) =>
+  `<div class="tile" style="--t-bg:${r.bg};--t-panel:${r.panel};--t-fg:${r.fg};--t-soft:${r.soft};--t-edge:${r.edge}"><div class="tile-hd"><b>${r.label}</b><span>${r.note}</span></div>${body}</div>`;
+
+function wRails(r) {
+  const row = (after) =>
+    `<div class="rail-row"><span class="lbl rail-lbl">${after ? "after: the shipped pair" :"before: lucide Workflow, as the canvas drew it"}</span><div class="rails">${RAIL_STATES.map((st) => railMock(r, st, after)).join("")}</div></div>`;
+  return wTile(r, `<div class="scroll"><div class="rail-pair">${row(false)}${row(true)}</div></div>`);
+}
+
+// ---- Beside the terminal pair ---------------------------------------------------
+
+const W_SIZES = [12, 14, 15, 16, 20, 24, 40];
+
+function wLadder(r) {
+  const rows = [
+    { id: "before", note: "stock, whole glyph", cell: (s) => stockInk(r.active, s) },
+    { id: "workflow-idle", note: "rest tone", cell: (s) => wfInk(r.rest, WF_IDLE, s) },
+    { id: "workflow-idle", note: "attention: needs you", cell: (s) => wfInk(r.attention, WF_IDLE, s) },
+    { id: "workflow-working", note: "live", cell: (s) => wfInk(r.active, WF_WORKING, s) },
+    { id: "workflow-working", note: "lit frame", cell: (s) => wfInk(r.active, WF_WORKING, s, "lit") },
+    { id: "workflow-working", note: `trough frame, ${BLINK_REST_OPACITY}`, cell: (s) => wfInk(r.active, WF_WORKING, s, "trough") },
+    { id: "terminal-working", note: "live, the model", cell: (s) => wfInk(r.active, T_WORKING, s), rule: true },
+    { id: "terminal-working", note: "trough frame", cell: (s) => wfInk(r.active, T_WORKING, s, "trough") },
+    { id: "terminal-idle", note: "attention", cell: (s) => wfInk(r.attention, T_IDLE, s) },
+  ];
+  const head = W_SIZES.map((s) => `<th>${s}px${s === 20 ? "<span>rail</span>" : s === 12 ? "<span>floor</span>" : ""}</th>`).join("");
+  const body = rows
+    .map((row) => `<tr class="${row.rule ? "w-rule" : ""}"><th>${row.id}<span>${row.note}</span></th>${W_SIZES.map((s) => `<td>${row.cell(s)}</td>`).join("")}</tr>`)
+    .join("");
+  return wTile(r, `<div class="scroll"><table class="wl"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
+}
+
+// ---- Motion: the shipped blink against the canvas's fade -------------------------
+
+function wMotion(r) {
+  const cell = (phase, cap) =>
+    `<figure class="mo">${wfInk(r.active, WF_WORKING, 64, phase)}<span class="mo-row">${wfInk(r.active, WF_WORKING, 20, phase)}${wfInk(r.active, WF_WORKING, 16, phase)}${wfInk(r.active, T_WORKING, 20, phase)}</span><figcaption>${cap}</figcaption></figure>`;
+  return wTile(
+    r,
+    `<div class="mos">${cell("live", `shipped kng-activity-blink: on 0 to 44%, off 50 to 94%, ${BLINK_MS}ms`)}${cell("fade", `the canvas's fade: ease-in-out, ${BLINK_MS}ms, drawn here only`)}</div>`,
+  );
+}
+
+// ---- Pixel truth -------------------------------------------------------------------
+
+const W_ZOOM_SIZES = [12, 16, 20];
+const W_ZOOM_ROWS = [
+  { id: "before: stock", inner: () => RAIL_NEIGHBOURS.workflow, tone: "active" },
+  { id: "workflow-idle", inner: (s) => stripInner(markSvg(WF_IDLE, { size: s })), tone: "rest" },
+  { id: "working, lit", inner: (s) => stripInner(markSvg(WF_WORKING, { size: s, resting: true })), tone: "active" },
+  { id: "working, trough", inner: (s) => stripInner(markSvg(WF_WORKING, { size: s }).replace(`<g class="kng-blink">`, `<g opacity="${BLINK_REST_OPACITY}">`)), tone: "active" },
+  { id: "terminal, lit", inner: (s) => stripInner(markSvg(T_WORKING, { size: s, resting: true })), tone: "active" },
+  { id: "terminal, trough", inner: (s) => stripInner(markSvg(T_WORKING, { size: s }).replace(`<g class="kng-blink">`, `<g opacity="${BLINK_REST_OPACITY}">`)), tone: "active" },
+];
+
+const wZoom = async (r) => {
+  const CELL = Math.max(...W_ZOOM_SIZES) * ZOOM;
+  const GAP = 16;
+  const PAD = 20;
+  const LABEL = 136;
+  const TOP = 56;
+  const ROW = CELL + 14;
+  const W = PAD * 2 + LABEL + W_ZOOM_SIZES.length * CELL + (W_ZOOM_SIZES.length - 1) * GAP;
+  const H = TOP + W_ZOOM_ROWS.length * ROW + PAD;
+  const colX = (j) => PAD + LABEL + j * (CELL + GAP);
+  const head =
+    `<text x="${PAD}" y="20" font-family="monospace" font-size="12" fill="${r.fg}">${r.label}: ${W_ZOOM_SIZES.join("/")}px, nearest x${ZOOM}, on the rail ground ${r.panel}</text>` +
+    `<text x="${PAD}" y="36" font-family="monospace" font-size="10" fill="${r.soft}">rasterized by librsvg, not Chromium; the true-size table is the authority.</text>` +
+    W_ZOOM_SIZES.map((s, j) => `<text x="${colX(j) + CELL / 2}" y="${TOP - 6}" text-anchor="middle" font-family="monospace" font-size="11" fill="${r.fg}">${s}px</text>`).join("");
+  const labels = W_ZOOM_ROWS.map((row, i) => `<text x="${PAD}" y="${TOP + i * ROW + CELL / 2 + 4}" font-family="monospace" font-size="12" fill="${r.fg}">${row.id}</text>`).join("");
+  const base = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><rect width="${W}" height="${H}" fill="${r.bg}"/>${head}${labels}</svg>`;
+  const composites = [];
+  for (const [i, row] of W_ZOOM_ROWS.entries()) {
+    for (const [j, s] of W_ZOOM_SIZES.entries()) {
+      const tone = r[row.tone];
+      const one = `<svg xmlns="http://www.w3.org/2000/svg" width="${s}" height="${s}" viewBox="0 0 ${VIEW} ${VIEW}"><rect width="${VIEW}" height="${VIEW}" fill="${r.panel}"/><g fill="none" color="${tone}" stroke="${tone}" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round">${row.inner(s)}</g></svg>`;
+      composites.push({ input: await pixelTile(one, s), left: colX(j) + Math.round((CELL - s * ZOOM) / 2), top: TOP + i * ROW + Math.round((CELL - s * ZOOM) / 2) });
+    }
+  }
+  const png = await sharp(Buffer.from(base)).composite(composites).png().toBuffer();
+  await writeFile(join(OUT, `_workflow-zoom-${r.id}.png`), png);
+  return png;
+};
+const wZooms = [];
+for (const r of RAILS) wZooms.push({ r, png: await wZoom(r) });
+
+// ---- Measured --------------------------------------------------------------------
+
+const W_PX = [12, 14, 16, 20];
+const linkInk = workflowLinkInk();
+const pInk = promptInk();
+const gap = workflowCornerGap();
+const px = (units, s) => ((units * s) / VIEW).toFixed(1);
+
+function wMeasured() {
+  const inkRows = [
+    { id: "workflow-working", what: "the connector, past each box's stroke", u: linkInk.visible },
+    { id: "terminal-working", what: "the whole prompt", u: pInk },
+  ]
+    .map((row) => `<tr><th>${row.id}<span>${row.what}</span></th><td>${row.u.toFixed(2)}</td>${W_PX.map((s) => `<td>${px(row.u, s)}</td>`).join("")}</tr>`)
+    .join("");
+  const gapRow = `<tr><th>the corner gap<span>clear ink between the boxes' inner corners</span></th><td>${gap.toFixed(2)}</td>${W_PX.map((s) => `<td>${px(gap, s)}</td>`).join("")}</tr>`;
+  // The axis-aligned strokes that carry the mark, at dpr 1, the scaling where the
+  // band is softest (the full matrix logic is the lib's softnessAt).
+  const coords = [
+    { id: "box edges", c: [WORKFLOW.a, WORKFLOW.a + WORKFLOW.box, WORKFLOW.b, WORKFLOW.b + WORKFLOW.box] },
+    { id: "connector, vertical", c: [WORKFLOW.a + WORKFLOW.box / 2] },
+    { id: "connector, horizontal", c: [WORKFLOW.b + WORKFLOW.box / 2] },
+    { id: "terminal prompt bar", c: [14.5] },
+  ];
+  const softRows = coords
+    .map((row) => `<tr><th>${row.id}<span>at ${row.c.join(", ")}</span></th>${W_PX.map((s) => `<td>${(row.c.reduce((sum, c) => sum + softnessAt(c, s, 1), 0) / row.c.length).toFixed(2)}</td>`).join("")}</tr>`)
+    .join("");
+  return `<div class="m-grid">
+    <figure class="m-fig"><figcaption>Moving ink, grid units, then device px at dpr 1</figcaption><div class="scroll"><table class="dist"><thead><tr><th></th><th>units</th>${W_PX.map((s) => `<th>${s}px</th>`).join("")}</tr></thead><tbody>${inkRows}${gapRow}</tbody></table></div></figure>
+    <figure class="m-fig"><figcaption>Edge softness at dpr 1: 0 is both edges on a pixel boundary, 1 is the softest</figcaption><div class="scroll"><table class="dist"><thead><tr><th></th>${W_PX.map((s) => `<th>${s}px</th>`).join("")}</tr></thead><tbody>${softRows}</tbody></table></div></figure>
+  </div>`;
+}
+
+// The pair's two entries, read from manifest() itself, which is what
+// activity.json is written from, so the page cannot quote a different contract.
+const wManifestAll = manifest().marks;
+const wManifest = { "workflow-idle": wManifestAll["workflow-idle"], "workflow-working": wManifestAll["workflow-working"] };
+
+const wPage = `<title>Workflow rail marks</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a design review in the repo's Warm Craft page shell (stopped.html's)
+   IDEA the app rail itself, drawn from AppRail.tsx, carrying the pair in place
+   PICTURE eight rails per theme: before and after, across the four states
+   COLOUR cream page; each specimen tile painted in the desktop theme's real tokens
+   TYPE Bricolage Grotesque display + IBM Plex Sans, Plex Mono for data
+   LAYOUT rails first and full width, then the ladder, motion, pixels, numbers, decisions; one column on a phone */
+:root { --bg: #fdfbf7; --surface: #f6f1e8; --fg: #24201b; --soft: #6e6659; --rule: rgba(36, 32, 27, 0.16); --accent: #c0562f; --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #1d1915; --surface: #262019; --fg: #f3ede3; --soft: #b5a892; --rule: rgba(243, 237, 227, 0.14); --accent: #e07a52; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #1d1915; --surface: #262019; --fg: #f3ede3; --soft: #b5a892; --rule: rgba(243, 237, 227, 0.14); --accent: #e07a52; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+.wrap > * { min-width: 0; }
+header { display: grid; gap: 12px; max-width: 72ch; }
+.eyebrow { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+h1 { font-family: var(--display); font-size: clamp(30px, 5vw, 44px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 24px; margin: 0; text-wrap: balance; }
+p { margin: 0; }
+.lede { color: var(--soft); }
+.lede b, section > p b { color: var(--fg); }
+section { display: grid; gap: 16px; min-width: 0; }
+section > p { max-width: 72ch; color: var(--soft); }
+.scroll { overflow-x: auto; }
+.ink { display: inline-flex; flex: none; }
+.ink svg { display: block; }
+.tile { background: var(--t-bg); color: var(--t-fg); border-radius: 8px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.tile-hd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.tile-hd b { color: var(--t-fg); font-weight: 500; }
+.lbl { font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.stackt { display: grid; gap: 16px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { font: 500 13px var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+.tools button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+
+/* the rail, from AppRail.tsx: w-16 rail, w-14 tiles, gap-1.5, pt-1.5 pb-1, 20px icon, 11px/16px word */
+.rail-pair { display: flex; flex-wrap: wrap; gap: 24px 40px; }
+.rail-row { display: grid; gap: 8px; align-content: start; }
+.rail-row + .rail-row { border-left: 1px solid var(--t-edge); padding-left: 39px; }
+.rails { display: flex; gap: 4px; }
+.rail-fig { margin: 0; width: 84px; display: grid; gap: 6px; justify-items: center; align-content: start; }
+.rail-fig figcaption { font-family: var(--mono); font-size: 11px; color: var(--t-soft); text-align: center; max-width: 96px; line-height: 1.3; }
+.rail { width: 64px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; border-right: 1px solid; font-family: "Segoe UI", system-ui, sans-serif; }
+.ri { width: 56px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; border-radius: 6px; }
+.ri-name { font-size: 11px; font-weight: 500; line-height: 16px; white-space: nowrap; }
+.rail-rule { width: 36px; height: 1px; margin: 2px 0; }
+
+/* the ladder */
+.wl { border-collapse: collapse; font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.wl th, .wl td { padding: 8px 14px 8px 0; text-align: left; font-weight: 400; vertical-align: middle; }
+.wl thead th { vertical-align: bottom; white-space: nowrap; }
+.wl thead th span, .wl tbody th span { display: block; font-size: 10px; color: var(--t-soft); }
+.wl tbody th { color: var(--t-fg); white-space: nowrap; }
+.w-rule th, .w-rule td { border-top: 1px solid var(--t-edge); }
+
+/* motion */
+.mos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; }
+.mo { margin: 0; display: grid; gap: 10px; justify-items: start; }
+.mo-row { display: inline-flex; gap: 14px; align-items: center; }
+.mo figcaption { font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+@keyframes wf-canvas-fade { 0%, 100% { opacity: 1; } 50% { opacity: ${BLINK_REST_OPACITY}; } }
+.wf-fade { animation: wf-canvas-fade ${BLINK_MS}ms ease-in-out infinite; }
+
+/* numbers */
+.m-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 24px; }
+.m-fig { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.m-fig figcaption { font-family: var(--mono); font-size: 12px; color: var(--soft); }
+.dist { border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dist th, .dist td { padding: 6px 12px; text-align: right; font-weight: 400; border-top: 1px solid var(--rule); color: var(--soft); white-space: nowrap; }
+.dist thead th { border-top: 0; vertical-align: bottom; }
+.dist tbody th { text-align: left; color: var(--fg); padding-left: 0; }
+.dist tbody th span { display: block; font-size: 10px; color: var(--soft); }
+pre { margin: 0; overflow-x: auto; background: var(--surface); border-radius: 8px; padding: 14px; font: 12px/1.5 var(--mono); }
+
+.zoom { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.zoom img { display: block; max-width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.zoom figure { margin: 0; overflow-x: auto; }
+
+/* decisions */
+.dec { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; counter-reset: d; }
+.dec li { counter-increment: d; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; background: var(--surface); border-radius: 8px; padding: 14px; }
+.dec li::before { content: counter(d); grid-row: span 3; font: 700 22px/1 var(--display); color: var(--accent); }
+.dec b { font-family: var(--display); font-size: 17px; }
+.dec p { color: var(--soft); font-size: 14px; }
+.dec .rec { color: var(--fg); }
+footer { font-family: var(--mono); font-size: 12px; color: var(--soft); }
+body.frozen .kng-blink, body.frozen .wf-fade { animation: none; }
+@media (prefers-reduced-motion: reduce) { .wf-fade { animation: none; } }
+${motionCss()}
+</style>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Activity marks, Kangentic #1351</span>
+    <h1>Workflow rail marks</h1>
+    <p class="lede">Workflows moves to the app rail, and its item shows when a workflow runs. The design owner picked <b>2A on the #1351 canvas: the boxes hold and the line joining them blinks</b>, the way terminal-working holds its frame and blinks its prompt. This page draws that as two new activity marks, <b>workflow-idle</b> and <b>workflow-working</b>, on the rail that will show them.</p>
+    <p class="lede">There is one drawing, not a field of candidates, because the silhouette and the motion were already chosen. Lucide's Workflow layout already sits on this set's grid: both boxes run 3 to 21 on each axis, every edge and the connector's centre lines are whole units, and the stroke is 2. So fitting it moved nothing. The path is redrawn from named constants in the set's own arcs and lines, the way the shield was.</p>
+  </header>
+
+  <section>
+    <h2>On the rail</h2>
+    <p>The rail as AppRail.tsx draws it, at true size, before and after, in four states. Before is lucide's glyph toned whole, as the canvas drew it. After is the shipped pair: grey when nothing runs, green with the connector blinking while one runs, amber and still when one needs you, and on the lit tile while the page is open.</p>
+    <div class="tools"><button type="button" id="freeze" aria-pressed="false">Freeze motion (the reduced-motion rendering)</button></div>
+    <div class="stackt">${RAILS.map(wRails).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Down the sizes, beside the terminal pair</h2>
+    <p>One mark alone from the 12px indicator floor to 40, with each blink frame held still. The connector is the only part that changes, so the trough frame is the hard case: it has to read as two boxes, not as one shape and not as a broken one. Terminal-working sits below as the pattern this pair follows.</p>
+    <div class="stackt">${RAILS.map(wLadder).join("")}</div>
+  </section>
+
+  <section>
+    <h2>The blink</h2>
+    <p>The pair uses the set's shipped <b>blink</b> motion, as the task asks: one CSS class, opacity only, ${BLINK_MS}ms, the same period as every other working mark, with a trough of ${BLINK_REST_OPACITY} rather than 0. That curve is close to on and off. The canvas showed 2A as a soft ease-in-out fade, which reads gentler. Both run here at 64, 20 and 16, with terminal-working last in each row. The fade is drawn on this page only. Shipping it would add a second blink to the set.</p>
+    <div class="stackt">${RAILS.map(wMotion).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Pixel truth</h2>
+    <p>Each frame rasterized at 12, 16 and 20 and enlarged eight times, on the rail's own ground. At 12 the gap between the boxes' inner corners is about one pixel wide. That is enough to keep them apart in the trough frame, where the connector drops to ${BLINK_REST_OPACITY}.</p>
+    <div class="zoom">${wZooms.map(({ r, png }) => `<figure><img src="data:image/png;base64,${png.toString("base64")}" alt="${r.label}: pixel-truth enlargement of the workflow marks and terminal-working, lit and in the blink trough, at 12, 16 and 20 pixels"></figure>`).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Measured</h2>
+    <p>The connector moves <b>${linkInk.visible.toFixed(1)} units</b> that a reader can see, against the terminal prompt's ${pInk.toFixed(1)}, so <b>${Math.round((linkInk.visible / pInk) * 100)}% of the terminal's moving ink</b>. At the rail's 20px that is ${px(linkInk.visible, 20)}px, more than terminal-working moves at its own 14px sidebar size (${px(pInk, 14)}px). The connector's two straight runs sit on whole units, so at 12 and 20 one edge of each lands on a pixel boundary. The terminal's prompt bar sits on a half unit and never does.</p>
+    ${wMeasured()}
+    <p>Contrast is not this package's to set, because the marks ship currentColor, but it decides how the light rail looks. The working green <b>${DESK.active} measures ${contrast(DESK.active, RAIL_LIGHT.panel)}:1 on the light rail</b>, and ${contrast(DESK.active, RAIL_DARK.panel)}:1 on the dark one. Terminal-working already draws in that green on the same ground in the title bar, so the pair adds no new weakness, but a blinking stroke on the light rail is the faintest thing on this page.</p>
+  </section>
+
+  <section>
+    <h2>Needs you is the idle mark in amber</h2>
+    <p>The canvas's third state needs no third file. The terminal marks already work this way: a muted terminal is terminal-idle in the rest tone, and the set has no terminal-rest mark. Here the app draws workflow-idle in its attention token, still. The one difference from the terminal pair is the default tone. The rail item is grey most of the time, so workflow-idle declares <b>rest</b>, and its role says that the attention tone is how needs-you is drawn, so nobody reading the manifest goes looking for a third mark. activity.json carries these two entries:</p>
+    <pre>${esc(JSON.stringify(wManifest, null, 2))}</pre>
+  </section>
+
+  <section>
+    <h2>Signed off, 2026-12-05</h2>
+    <p>The owner signed off with no picks of their own, so every decision took this page's recommendation.</p>
+    <ol class="dec">
+      <li><b>The drawing: as drawn</b><p>Lucide's proportions as they already sit on the grid: two 8 by 8 boxes at radius 2, joined by a radius-2 elbow (WORKFLOW = { box: ${WORKFLOW.box}, r: ${WORKFLOW.r}, a: ${WORKFLOW.a}, b: ${WORKFLOW.b}, elbowR: ${WORKFLOW.elbowR} }).</p><p class="rec">Every measurement passed: the keyline, the lattice, the corner gap at 12px, and moving ink close to the terminal's.</p></li>
+      <li><b>The blink curve: the shipped blink</b><p>Not the canvas's soft fade, which would have been a second blink in the set.</p><p class="rec">The task names the shipped blink, it keeps one blink for the whole set, and it matches terminal-working.</p></li>
+      <li><b>Needs you: no third mark</b><p>workflow-idle declares tone rest, and the app draws it in the attention tone, still, when a workflow needs you.</p><p class="rec">The role names the attention case, so a reader of the manifest does not look for a third file.</p></li>
+      <li><b>The floor: 12px</b><p>The indicator floor, from the id. The rail draws the pair at 20, and 12 still reads as two boxes.</p><p class="rec">The control floor of 16 was not needed.</p></li>
+    </ol>
+  </section>
+
+  <footer>Generated by scripts/gen-activity.mjs from scripts/lib/activity.mjs (WORKFLOW, and d1, where the pair ships). The rail neighbours and the before glyph are lucide-react 1.84.0, as the desktop installs it; the rail chrome and tokens are read off AppRail.tsx and src/renderer/index.css.</footer>
+</div>
+<script>
+{
+  const btn = document.getElementById("freeze");
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    document.body.classList.toggle("frozen", on);
+  });
+}
+</script>
+`;
+await writeFile(join(OUT, "workflow.html"), wPage);
+console.log(`Wrote the workflow round (1 drawing, ${RAILS.length} rail grounds) -> exploration/activity/workflow.html + _workflow-zoom-*.png`);

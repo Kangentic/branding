@@ -6,11 +6,11 @@ paths:
 
 # Rule: activity icon geometry lives only in scripts/lib/activity.mjs
 
-The activity set is the agent, Command Terminal and pause/stop marks this repo
-OWNS for the desktop app, the mobile app and the website. It exists because those
-marks were stock library defaults whose ink boxes disagreed: the loader and the
-terminal filled 18x18 but the mail filled 20x16, about 11% wider and 11%
-shorter, so a project sidebar row sat unevenly. Aspect differs, so scaling could
+The activity set is the agent, Command Terminal, workflow rail and pause/stop
+marks this repo OWNS for the desktop app, the mobile app and the website. It
+exists because those marks were stock library defaults whose ink boxes
+disagreed: the loader and the terminal filled 18x18 but the mail filled 20x16,
+about 11% wider and 11% shorter, so a project sidebar row sat unevenly. Aspect differs, so scaling could
 not reconcile them - only redrawing could.
 
 The same drift had already started inside the consumers. The working ring's dash
@@ -84,6 +84,34 @@ is owned here to prevent.
     one at true size (distance 0.31 from the ring at 12px, where the closest
     shipped amber pair is 0.57). The drawing is round 3's `TURN_FLAG_D`. The
     rounds and their reasons are in `STOPPED_CANDIDATES`.
+  - `workflow-idle` / `workflow-working` (added 2026-12-05, Kangentic #1351)
+    are the app rail's Workflows item: two 8 x 8 boxes at radius 2, top-left
+    and bottom-right, joined by a radius-2 elbow, **18 x 18** on the indicator
+    keyline (`WORKFLOW`). They are the terminal pair's pattern exactly, the
+    #1351 canvas's pick 2A: the boxes hold and only the connector blinks, with
+    the set's one shipped blink. The proportions follow lucide's `workflow`
+    (see `THIRD-PARTY-NOTICES.md`), whose layout already sat on this grid, so
+    fitting it moved nothing; the path data is the set's own.
+    - **The outline is ONE `<path>` carrying both boxes as subpaths.** Two
+      `<rect>`s paint the same, but the gate bounds one outline element, and a
+      first `<rect>` alone measures 3..11 and fails the keyline. It is the
+      first outline in the set made of two closed subpaths.
+    - **Needs you is no third mark.** It is `workflow-idle` in the attention
+      tone, still, as a muted terminal is `terminal-idle` in the rest tone.
+      `workflow-idle` is the first `-idle` mark whose DEFAULT tone is `rest`
+      (`statePair()`'s `idleTone`), because the rail item sits grey while
+      nothing runs; its manifest `role` says how needs-you is drawn, so a
+      consumer does not look for a third file.
+    - Signed off 2026-12-05 from `exploration/activity/workflow.html`, every
+      decision on the page's recommendation: as drawn, the shipped blink, no
+      third mark, the 12px floor. Measured there: the connector moves 9.14
+      visible units against the terminal prompt's 11.81 (77%), 7.6px at the
+      rail's 20px; the boxes' inner corners keep a 2.49-unit gap, 1.2px at 12,
+      which keeps two boxes in the blink's trough. Rejected: the canvas's soft
+      fade (a second blink primitive), a third needs-you mark, the 16px control
+      floor (12 reads in both frames), two `<rect>`s as the outline (above),
+      and, upstream on the canvas, 2B (the whole icon breathing) and 2C (a
+      tinted tile). The full record is the comment at `WORKFLOW` in the lib.
   - Corrected 2026-07-31. This read **18 x 14.4** from 2026-07-29 until the
     pixel-hinting round replaced that box; see the hinting bullet below for
     what moved it and what the move cost.
@@ -297,6 +325,21 @@ is owned here to prevent.
   ```
   ACTIVITY  FAIL
       - agent-question: outline spans x 3..23, off its keyline 3..21 (14-16px label in a counter row)
+  ```
+
+  And the multi-subpath case, which the workflow pair is the first outline to
+  use: the bound walks EVERY subpath of the one outline path, not only the
+  first. Verified to bite 2026-12-05 by moving `WORKFLOW.b`, the second box's
+  corner, to 13.5, regenerating so byte equality passed, then running the gate.
+  The first box was untouched, so a bound that stopped at the first `Z` would
+  have passed:
+
+  ```
+  ACTIVITY  FAIL
+      - workflow-idle: outline spans x 3..21.5, off its keyline 3..21 (14-16px label in a counter row)
+      - workflow-working: outline spans x 3..21.5, off its keyline 3..21 (14-16px label in a counter row)
+      - workflow-idle: outline extrema x 3..21.5 y 3..21.5 are off the integer pixel lattice (21.5, 21.5)
+      - workflow-working: outline extrema x 3..21.5 y 3..21.5 are off the integer pixel lattice (21.5, 21.5)
   ```
 - **Gate (blocking): the paint contract.** The same check fails any shipped mark
   whose path, circle or polygon carries its own fill or stroke, because that stops

@@ -109,6 +109,26 @@
       "reducedMotion": "static",
       "minPx": 12
     },
+    "workflow-idle": {
+      "file": "workflow-idle.svg",
+      "silhouette": "workflow",
+      "state": "idle",
+      "role": "workflows rail item, nothing running; the call site draws it in the attention tone when a workflow needs you",
+      "tone": "rest",
+      "motion": null,
+      "reducedMotion": "static",
+      "minPx": 12
+    },
+    "workflow-working": {
+      "file": "workflow-working.svg",
+      "silhouette": "workflow",
+      "state": "working",
+      "role": "workflows rail item, a workflow running",
+      "tone": "active",
+      "motion": "blink",
+      "reducedMotion": "static",
+      "minPx": 12
+    },
     "control-pause-idle": {
       "file": "control-pause-idle.svg",
       "silhouette": "control-pause",

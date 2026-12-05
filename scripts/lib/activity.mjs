@@ -1,6 +1,6 @@
-// lib/activity.mjs - THE activity icon geometry: the agent-status and
-// Command Terminal glyphs the desktop app, the mobile app, and the website all
-// render. Every generator imports from here; no other file may re-declare these
+// lib/activity.mjs - THE activity icon geometry: the agent-status, Command
+// Terminal, workflow rail and control glyphs the desktop app, the mobile app,
+// and the website all render. Every generator imports from here; no other file may re-declare these
 // constants (the mark.mjs / sprite.mjs precedent).
 //
 // This is the repo's THIRD visual vocabulary, and it is deliberately not either
@@ -15,16 +15,23 @@
 // still depend on an icon library for their several hundred OTHER icons, and
 // that is untouched - this set is additive and owns only the activity marks.
 // The library paths in this file are comparison data and never reach assets/:
-// BASELINE's ARC_D and mail flap draw what shipped before this set, and
-// CARD_NEIGHBOURS draws the glyphs a card renders beside these marks.
+// BASELINE's ARC_D and mail flap draw what shipped before this set,
+// CARD_NEIGHBOURS draws the glyphs a card renders beside these marks, and
+// RAIL_NEIGHBOURS the app rail's items beside the workflow pair.
 //
 // Corrected 2026-11-04. This said ARC_D was the one library path, which
 // BASELINE's own mail flap had already made false.
 //
+// "Comes from" means path data. Two shipped marks follow a lucide glyph's
+// PROPORTIONS, the agent-approval shield and the workflow pair, because those
+// are shapes users already know; both are rebuilt here from named constants in
+// this set's own arcs and lines, and THIRD-PARTY-NOTICES.md records each.
+//
 // The set SHIPS. Direction d1 was picked from exploration/activity/compare.html
-// and promoted, and twelve marks live in assets/activity/ today (nine until
+// and promoted, and fourteen marks live in assets/activity/ today (nine until
 // agent-question and agent-approval joined on 2026-10-29, eleven until
-// agent-stopped joined on 2026-11-04). The `draft: true`
+// agent-stopped joined on 2026-11-04, twelve until workflow-idle and
+// workflow-working joined on 2026-12-05). The `draft: true`
 // entries below are the directions and envelope boxes that LOST, kept with their
 // dated reasons rather than deleted, per .claude/rules/activity-icon-geometry.md,
 // so a later change re-argues them from the record instead of from scratch.
@@ -2220,6 +2227,155 @@ export const stopped = (id = STOPPED_DEFAULT) => {
   throw new Error(`no stopped candidate "${id}"`);
 };
 
+// ---------------------------------------------------------------------------
+// workflow-idle / workflow-working, for Kangentic #1351. SHIPPED: signed off
+// 2026-12-05 in the Design column from exploration/activity/workflow.html and
+// promoted into d1 the same day, so both live in assets/activity/. The owner
+// named no picks of their own, so every decision took the page's
+// recommendation:
+//   1. The drawing: as drawn, lucide's proportions on the grid (WORKFLOW below).
+//   2. The motion: the set's shipped blink (BLINK_MS, BLINK_REST_OPACITY).
+//   3. Needs you: no third mark. It is workflow-idle in the attention tone.
+//   4. The floor: 12px, the indicator floor, from the id.
+//
+// Measured on that page, and the record the picks stand on:
+//   - The connector moves 9.14 units a reader can see (workflowLinkInk().visible,
+//     its length less the STROKE / 2 each box paints over at either end),
+//     against the terminal prompt's 11.81 (promptInk()): 77%. At the rail's 20px
+//     that is 7.6px, more than terminal-working moves at its own 14px (6.9px).
+//   - The clear gap between the boxes' inner corners is 2.49 units
+//     (workflowCornerGap()): 1.2px at 12, 1.7 at 16, 2.1 at 20. In the blink's
+//     trough it is the only thing keeping two boxes from reading as one shape,
+//     and the x8 pixel sheet shows two clean boxes at 12.
+//   - The connector's straight runs sit on whole units (x 7, y 17), so at 12
+//     and 20 one edge of each lands on a pixel boundary. The terminal's prompt
+//     bar sits on y 14.5 and never does.
+//   - Contrast is the consumer's, since the marks ship currentColor: the
+//     desktop's --kng-active #34d399 is 1.76:1 on the light rail (#f5f5f4) and
+//     9.22:1 on the dark one (#18181b). terminal-working already draws that
+//     green on the same ground, so the pair adds no new weakness.
+//
+// Rejected, with their reasons:
+//   - The canvas's soft ease-in-out fade for 2A: it would be a second blink
+//     primitive beside kng-activity-blink, and the task named the existing one.
+//   - A third mark for needs you (a workflow-waiting): state is idle geometry
+//     plus tone, which is how the terminal pair already works, and "states are
+//     named marks, never composed" is satisfied by picking a file and a tone.
+//   - The 16px control floor: not needed. The pair is an indicator, and 12px
+//     reads as two boxes in both blink frames.
+//   - Two <rect>s as the outline, lucide's own markup: the gate bounds ONE
+//     outline element (see below), and lucide's relative v/a/h commands are
+//     unboundable by the gate's pathBounds.
+//   - 2B, the whole icon breathing, and 2C, 2A on the Command Terminal pill's
+//     tinted tile: rejected upstream on the #1351 canvas, 2B as a fade-in that
+//     never settles, 2C because a filled item reads close to the lit one.
+//
+// Workflows moves to the app rail as a cross-project page, and the rail item
+// shows when a workflow runs. It keeps the Workflows shape and carries the state
+// in tone and motion, the way terminal-idle / terminal-working do: the design
+// owner picked option 2A on the #1351 canvas, "the line joining the two boxes
+// blinks". So the boxes are the outline, held at full strength, and the elbow
+// connector is the part that blinks, exactly as chip({ blink: true }) moves the
+// prompt and holds the frame.
+//
+// The silhouette is the Workflow glyph users already know from the desktop app:
+// two 8 x 8 rounded boxes, top-left and bottom-right, joined by an elbow. Its
+// PROPORTIONS follow lucide's `workflow` (lucide-react 1.84.0, the version the
+// desktop installs as of 2026-12-05); its path data is this set's own, built
+// from the constants below in absolute M/H/V and circular arcs, as the shield
+// was. Fitting it to the grid moved nothing: lucide's layout already puts every
+// extremum on the integer lattice at 3 and 21 on both axes, which is the
+// indicator keyline, so "fit" here is a measurement that passed rather than an
+// edit.
+//
+// The outline is ONE <path> carrying both boxes as subpaths. Two <rect>s would
+// paint the same, but the ACTIVITY gate bounds one outline element, and a first
+// <rect> alone measures 3..11 and fails the keyline.
+// ---------------------------------------------------------------------------
+
+// `a` and `b` are the two boxes' top-left corners on the diagonal; `elbowR` is
+// the connector's turn. The connector leaves box A's bottom edge at its centre
+// and arrives at box B's left edge at its centre.
+export const WORKFLOW = { box: 8, r: 2, a: 3, b: 13, elbowR: 2 };
+
+const roundedBoxD = (x0, y0, s, r) =>
+  `M${x0 + r} ${y0} H${x0 + s - r} A${r} ${r} 0 0 1 ${x0 + s} ${y0 + r} V${y0 + s - r} A${r} ${r} 0 0 1 ${x0 + s - r} ${y0 + s} H${x0 + r} A${r} ${r} 0 0 1 ${x0} ${y0 + s - r} V${y0 + r} A${r} ${r} 0 0 1 ${x0 + r} ${y0} Z`;
+
+/** The two boxes, as one path. */
+export const workflowBoxesD = () => {
+  const { box: s, r, a, b } = WORKFLOW;
+  return `${roundedBoxD(a, a, s, r)} ${roundedBoxD(b, b, s, r)}`;
+};
+
+/** The elbow connector: down out of box A, a quarter turn, across into box B. */
+export const workflowLinkD = () => {
+  const { box: s, a, b, elbowR: e } = WORKFLOW;
+  const x = a + s / 2;
+  const y = b + s / 2;
+  return `M${x} ${a + s} V${y - e} A${e} ${e} 0 0 0 ${x + e} ${y} H${b}`;
+};
+
+/**
+ * `blink: true` moves the connector out of the interior into its own field, the
+ * chip's pattern: the working mark is the idle mark, and the only difference is
+ * which of its parts is allowed to move.
+ */
+export const workflow = ({ blink = false } = {}) => {
+  const link = path(workflowLinkD());
+  return {
+    outline: path(workflowBoxesD()),
+    interior: blink ? "" : link,
+    ...(blink ? { blink: link } : {}),
+    perimeter: null,
+  };
+};
+
+/**
+ * The connector's ink, in grid units: its whole length, and the part a reader can
+ * see, which stops at each box's outer stroke edge (STROKE / 2 inside each end,
+ * where the box paints over it at full strength in every blink phase).
+ */
+export const workflowLinkInk = () => {
+  const { box: s, a, b, elbowR: e } = WORKFLOW;
+  const whole = (b + s / 2 - e - (a + s)) + (Math.PI * e) / 2 + (b - (a + s / 2 + e));
+  return { whole: n(whole), visible: n(whole - STROKE) };
+};
+
+/** The terminal prompt's ink, every unit of which blinks in terminal-working. */
+export const promptInk = () => n(polylineLength(PROMPT_D) + polylineLength(PROMPT_BAR_D));
+
+/**
+ * The clear gap between the two boxes where their inner corners face each other,
+ * in grid units: the distance between the corner arcs' centres less each arc's
+ * outer ink radius. In the blink's trough this gap is the only thing that keeps
+ * two boxes from reading as one shape.
+ */
+export const workflowCornerGap = () => {
+  const { box: s, r, a, b } = WORKFLOW;
+  const ca = a + s - r;
+  const cb = b + r;
+  return n(Math.SQRT2 * (cb - ca) - 2 * (r + STROKE / 2));
+};
+
+// The rail's other items, REVIEW ONLY, for the reason CARD_NEIGHBOURS exists: the
+// pair is judged beside its real neighbours, and a redraw of them would be a sheet
+// that does not render what its caption claims. Read off lucide-react 1.84.0, the
+// version the desktop installs, in AppRail.tsx's order. `workflow` is the stock
+// glyph the rail item draws before this pair ships: the "before" column. Nothing
+// here reaches assets/.
+export const RAIL_NEIGHBOURS = {
+  folder: `<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>`,
+  command: `<path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"/>`,
+  "square-activity": `<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M17 12h-2l-2 5-2-10-2 5H7"/>`,
+  brain: `<path d="M12 18V5"/><path d="M15 13a4.17 4.17 0 01-3-4 4.17 4.17 0 01-3 4"/><path d="M17.707 6.294A3 3 0 1012 5a3 3 0 10-5.707 1.294"/><path d="M17.996 5.125a4 4 0 012.526 5.77"/><path d="M18 18a4 4 0 002-7.465"/><path d="M19.967 17.482a4 4 0 11-7.967.517 4 4 0 11-7.967-.517"/><path d="M6 18a4 4 0 01-2-7.465"/><path d="M6.004 5.125a4 4 0 00-2.526 5.77"/>`,
+  "chart-column": `<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>`,
+  workflow: `<rect width="8" height="8" x="3" y="3" rx="2"/><path d="M7 11v4a2 2 0 0 0 2 2h4"/><rect width="8" height="8" x="13" y="13" rx="2"/>`,
+};
+
+/** A rail neighbour as a standalone SVG, with lucide's own default attributes. */
+export const railNeighbourSvg = (name, { size = 20 } = {}) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW} ${VIEW}" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RAIL_NEIGHBOURS[name]}</svg>`;
+
 /**
  * A slot candidate's ring, for the review sheet only.
  *
@@ -2417,10 +2573,17 @@ export const diamond = () => ({
  *
  * There is no `-rest` mark: rest is the idle GEOMETRY in the muted tone, and
  * tone is the consumer's to apply since everything ships currentColor.
+ *
+ * `idleTone` is the idle mark's DEFAULT tone, `attention` unless a family says
+ * otherwise. Added 2026-12-05 for the workflow pair, whose idle mark is a rail
+ * item that sits grey most of the time and turns amber only when a workflow
+ * needs you, so its default is `rest`. The defaults leave every earlier pair
+ * byte-identical. `idleRole` and `workingRole` replace the generated role text
+ * where it would not say enough.
  */
-const statePair = (id, role, parts, { dash, rest, motion = "march", workingParts = parts }) => [
-  { id: `${id}-idle`, role: `${role}, idle`, silhouette: id, state: "idle", tone: "attention", ...parts, motion: null, rest: REST_STATIC },
-  { id: `${id}-working`, role: `${role}, working`, silhouette: id, state: "working", tone: "active", ...workingParts, motion, dash, rest },
+const statePair = (id, role, parts, { dash, rest, motion = "march", workingParts = parts, idleTone = "attention", idleRole, workingRole }) => [
+  { id: `${id}-idle`, role: idleRole ?? `${role}, idle`, silhouette: id, state: "idle", tone: idleTone, ...parts, motion: null, rest: REST_STATIC },
+  { id: `${id}-working`, role: workingRole ?? `${role}, working`, silhouette: id, state: "working", tone: "active", ...workingParts, motion, dash, rest },
 ];
 
 export const DIRECTIONS = [
@@ -2501,6 +2664,23 @@ export const DIRECTIONS = [
         rest: REST_STATIC,
         motion: "blink",
         workingParts: chip({ blink: true }),
+      }),
+      // Added 2026-12-05 (Kangentic #1351): the app rail's Workflows item. The
+      // terminal pair's pattern exactly, pick 2A on the #1351 canvas: the two
+      // boxes hold and only the connector blinks, with the set's shipped blink.
+      // Needs you is NO third mark: the app draws workflow-idle in its attention
+      // tone, still. The idle mark's default tone is `rest`, the first `-idle`
+      // mark with one, because the rail item sits grey while nothing runs, and
+      // its role says how needs-you is drawn so a reader of the manifest does not
+      // go looking for a third file. Signed off from
+      // exploration/activity/workflow.html; the record is at WORKFLOW above.
+      ...statePair("workflow", "workflows rail item", workflow(), {
+        rest: REST_STATIC,
+        motion: "blink",
+        workingParts: workflow({ blink: true }),
+        idleTone: "rest",
+        idleRole: "workflows rail item, nothing running; the call site draws it in the attention tone when a workflow needs you",
+        workingRole: "workflows rail item, a workflow running",
       }),
       // The two shipped controls. They were never candidates - they are the rest
       // of the family, and they belong here for one reason: the 47/16 dash they
@@ -2820,7 +3000,12 @@ export function manifest() {
   // per-mark `motion` is the authority; this says which primitive the set leans
   // on, for a consumer that has to pick one without a mark in hand.
   // At an exact tie there is no dominant primitive, and picking one alphabetically would be a
-  // claim the set does not support, so say null instead. Today it is 3 spin to 1 march.
+  // claim the set does not support, so say null instead. Today it is 3 spin to 2
+  // blink, with nothing marching.
+  //
+  // Corrected 2026-12-05. This read "3 spin to 1 march" from 2026-08-07, when the
+  // chip moved from the march to the blink and nothing re-read this line; the
+  // workflow pair's blink is what brought it back into view.
   const tally = {};
   for (const m of shippedSet().marks) if (m.motion) tally[m.motion] = (tally[m.motion] ?? 0) + 1;
   const ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || a.localeCompare(b));
