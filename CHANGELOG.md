@@ -2,6 +2,27 @@
 
 <!-- releases -->
 
+## [v2.16.0] - 2026-12-05
+
+### Features
+- Ship `workflow-idle` and `workflow-working` for the desktop app rail's
+  Workflows item (1278ac1, Kangentic #1351). **Two new files in
+  `assets/activity/`**, and two additive entries in `activity.json`; the other
+  twelve marks, `activity.css` and every earlier entry are byte-identical, and
+  the default motion stays `spin`. Two 8 x 8 boxes joined by an elbow, 18 x 18
+  on the indicator keyline, following lucide's `workflow` proportions with the
+  set's own path data. `workflow-working` holds the boxes and blinks only the
+  connector with the existing `kng-activity-blink`, as `terminal-working` does
+  its prompt. **Needs you is no third mark:** draw `workflow-idle` in your
+  attention tone, still. `workflow-idle` is the first `-idle` mark whose
+  manifest tone is `rest` rather than `attention`, because the rail item is grey
+  while nothing runs, and its `role` says how needs-you is drawn. Floor 12px.
+
+### Other
+- Correct two claims in the workflow record, found by checking them against git
+  history and the page's measurements (7d42002).
+- State what the bite test and the lucide line actually show (913fcd6).
+
 ## [v2.15.0] - 2026-11-22
 
 ### Features
