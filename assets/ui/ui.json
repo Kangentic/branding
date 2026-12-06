@@ -7,6 +7,7 @@
   },
   "color": "currentColor - the consuming surface supplies the tone",
   "rasterNote": "iOS tab rasters are TEMPLATE images: color is discarded and the alpha channel is the whole payload. Do not composite them onto a background before handing them to UITabBarItem.",
+  "lockupNote": "An app glyph's lockup is the glyph in cream on the rust disc, with its colors baked in: an <img> asset for surfaces that list apps beside other sites' favicons (Umami's FAVICON_URL), never tinted. Serve the SVG: it re-rasterizes at the display's own resolution. The PNG is for a surface that refuses SVG. Where the surface supplies its own tone, use the bare currentColor glyph instead. Lockup and raster paths are relative to the package's resources/ directory; every other file path is relative to assets/ui/.",
   "glyphs": {
     "kanban": {
       "file": "kanban.svg",
@@ -32,6 +33,60 @@
           "rendering": "template"
         }
       ]
+    },
+    "app-desktop": {
+      "kind": "app",
+      "file": "app-desktop.svg",
+      "role": "the Desktop app, in the surface's own tone (a paired-device row, the download section, the relay's /admin). As an <img> beside other sites' favicons (Umami), use its lockup instead.",
+      "minPx": 16,
+      "lockup": {
+        "file": "web/app-desktop.svg",
+        "rasters": [
+          {
+            "file": "web/app-desktop-64.png",
+            "size": 64
+          }
+        ],
+        "minPx": 16,
+        "disc": "#c0562f",
+        "glyph": "#fdfbf7"
+      }
+    },
+    "app-mobile": {
+      "kind": "app",
+      "file": "app-mobile.svg",
+      "role": "the Mobile app, in the surface's own tone (a paired-device row, the download section, the relay's /admin). As an <img> beside other sites' favicons (Umami), use its lockup instead.",
+      "minPx": 16,
+      "lockup": {
+        "file": "web/app-mobile.svg",
+        "rasters": [
+          {
+            "file": "web/app-mobile-64.png",
+            "size": 64
+          }
+        ],
+        "minPx": 16,
+        "disc": "#c0562f",
+        "glyph": "#fdfbf7"
+      }
+    },
+    "app-website": {
+      "kind": "app",
+      "file": "app-website.svg",
+      "role": "the Website app, in the surface's own tone (a paired-device row, the download section, the relay's /admin). As an <img> beside other sites' favicons (Umami), use its lockup instead.",
+      "minPx": 16,
+      "lockup": {
+        "file": "web/app-website.svg",
+        "rasters": [
+          {
+            "file": "web/app-website-64.png",
+            "size": 64
+          }
+        ],
+        "minPx": 16,
+        "disc": "#c0562f",
+        "glyph": "#fdfbf7"
+      }
     }
   }
 }

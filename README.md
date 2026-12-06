@@ -26,9 +26,12 @@ Published as [`@kangentic/branding`](https://www.npmjs.com/package/@kangentic/br
 - **The animation contract** - `assets/mascot/animations.json` and
   `assets/mascot/animations.css`. The named sequences and their timings live
   here so consumers stop re-deriving them. See "Animating the mascot" below.
-- **The UI glyphs** - `assets/ui/*.svg`. The navigation marks, `currentColor`
-  on the same 24 grid as the activity set. `kanban.svg` is the Board mark, and
-  it exists because SF Symbols ships no kanban glyph. See "UI icons" below.
+- **The UI glyphs** - `assets/ui/*.svg`. The navigation and app marks,
+  `currentColor` on the same 24 grid as the activity set. `kanban.svg` is the
+  Board mark, and it exists because SF Symbols ships no kanban glyph.
+  `app-desktop.svg`, `app-mobile.svg` and `app-website.svg` name Kangentic's
+  three apps, and each also ships as a rust-disc lockup in `resources/web/` for
+  surfaces such as Umami that show it as an `<img>`. See "UI icons" below.
 - **The demo pointer** - `assets/pointer/`. The dot that stands in for a mouse
   over a scripted demo (kangentic.com's hero, the app's web demo), the ring a
   press leaves, and the click as data in `pointer.json`. See "The demo pointer"
@@ -38,7 +41,7 @@ Published as [`@kangentic/branding`](https://www.npmjs.com/package/@kangentic/br
   the default scale. See "The priority meter" below.
 - **The production tree** - `resources/`. Everything each surface ships:
   `desktop/` (Electron .ico/.icns + PNG ladder), `web/` (favicons,
-  manifest icons, logo), `mobile/` (every OS-owned and store-facing asset
+  manifest icons, logo, the app marks' lockups), `mobile/` (every OS-owned and store-facing asset
   Expo needs: app icons including the iOS dark/tinted variants, adaptive
   and Android 13+ themed layers, the notification icon, the splash mark,
   the store art, and the iOS Board tab rasters), and `social/og-image.png`.
@@ -249,13 +252,16 @@ Rules worth knowing:
 
 ## UI icons
 
-`assets/ui/` holds the NAVIGATION glyphs, as distinct from the status marks
-above. Same 24 grid, same 18-unit layout slot, same 2px stroke, so the two sets
-sit level in one row - `lib/ui-glyphs.mjs` imports that grid rather than
+`assets/ui/` holds the NAVIGATION and APP glyphs, as distinct from the status
+marks above. Same 24 grid, same 18-unit layout slot, same 2px stroke, so the two
+sets sit level in one row - `lib/ui-glyphs.mjs` imports that grid rather than
 restating it. No state, no motion.
 
 ```
-kanban    the board surface (mobile Board tab, desktop and web board nav)
+kanban        the board surface (mobile Board tab, desktop and web board nav)
+app-desktop   the Desktop app (a monitor on a stand)
+app-mobile    the Mobile app (a phone with a speaker slot)
+app-website   the Website (a globe)
 ```
 
 It exists because SF Symbols ships no kanban glyph. The catalogue was searched
@@ -272,7 +278,9 @@ Like the activity marks it is `currentColor`, so **you apply your own token**.
 
 Rules worth knowing:
 
-- **Web and desktop take the SVG. There is no raster for them**, deliberately.
+- **Web and desktop take the SVG. There is no raster of a bare glyph for them**,
+  deliberately. (The app marks' lockups below are a different file, with a PNG
+  for surfaces that refuse SVG.)
 - **iOS takes `resources/mobile/kanban-tab-{25,50,75}.png`** (1x/2x/3x of the
   25pt tab metric), because `UITabBarItem` needs a real `UIImage`. These are
   **template images**: UIKit discards colour and paints the bar's tint through
@@ -285,12 +293,44 @@ Rules worth knowing:
 - **`kanban` is not called `board`.** The F4k brandmark is already "the board
   glyph" throughout this repo, and one name for two assets is exactly the
   ambiguity these sets exist to remove.
-- `ui.json` carries the same contract as data, including the raster filenames,
-  which live under `resources/` and are otherwise undiscoverable from
-  `assets/ui/`.
+- `ui.json` carries the same contract as data, including the raster and lockup
+  filenames, which live under `resources/` and are otherwise undiscoverable
+  from `assets/ui/`. Those paths are relative to `resources/`; `file` is
+  relative to `assets/ui/`. Not every entry has both: only tab glyphs
+  (`kanban`) carry `rasters`, and only app glyphs (`"kind": "app"`) carry
+  `lockup`, so check for the key rather than assuming it.
 
-The kanban glyph's proportions follow lucide's `SquareKanban` (ISC). The
-geometry is declared as named constants, not vendored as path data; see
+### The app marks
+
+`app-desktop`, `app-mobile` and `app-website` name one of Kangentic's apps
+wherever a surface lists them: Umami's Apps list and board badges, a
+paired-device row in the desktop or phone app, the website's download section,
+the relay's `/admin`. They come in two forms:
+
+- **The bare glyph**, `assets/ui/app-*.svg`, `currentColor` like `kanban`. Use
+  it wherever the surface supplies its own tone: a device row, a menu, a list
+  you style.
+- **The lockup**, `resources/web/app-*.svg`, the glyph in cream (`#fdfbf7`) on
+  the rust (`#c0562f`) disc, with its colours baked in. Use it where the mark
+  sits beside other sites' favicons as an `<img>` and no stylesheet reaches it.
+  That is Umami: its `FAVICON_URL` template points at an endpoint kangentic.com
+  answers by serving these files. **Serve the SVG**: it re-rasterizes at the
+  display's own resolution. `app-*-64.png` (crisp at 16px on a 2x screen) is
+  for a surface that refuses SVG; at 1.25x or 1.5x a browser resamples it and
+  keeps none of its pixel alignment.
+
+`ui.json` marks them `"kind": "app"` and names each one's lockup files, its
+`minPx` and its two colours. Their floor is 16px, bare and in the lockup: that
+is the smallest size they were reviewed at, so below it use a dot or the app's
+name alone.
+
+The lockup is not a brandmark. It borrows the disc's rust, but it carries no K
+and no F4k, so the brandmark's two-tier rule does not apply to it.
+
+The kanban glyph's proportions follow lucide's `SquareKanban` (ISC). The app
+marks are common forms (lucide's `monitor`, `smartphone` and `globe` are the
+nearest references) drawn at their own proportions. All of them are declared as
+named constants, not vendored as path data; see
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## The demo pointer
@@ -437,7 +477,7 @@ npm run gen:icons    # production icon tree -> resources/
 npm run gen:sprites  # mascot -> assets/mascot/
 npm run gen:og       # social image -> resources/social/
 npm run gen:activity # activity marks -> assets/activity/
-npm run gen:ui       # ui glyphs -> assets/ui/ + the iOS tab rasters
+npm run gen:ui       # ui glyphs -> assets/ui/ + iOS tab rasters + app lockups
 npm run gen:pointer  # demo pointer -> assets/pointer/
 npm run gen:priority # priority meter -> assets/priority/
 npm run check        # the mechanical brand-invariant gate

@@ -1,31 +1,40 @@
-// gen-ui.mjs - the ui glyph set: the navigation marks the desktop app, the
-// mobile app and the website all render.
+// gen-ui.mjs - the ui glyph set: the navigation and app marks the desktop app,
+// the mobile app and the website all render.
 //
 // Writes:
 //   assets/ui/*.svg              the currentColor masters (web, desktop, chrome)
 //   assets/ui/ui.json            the framework-agnostic manifest
-//   resources/mobile/*-tab-*.png the iOS tab-bar rasters (1x/2x/3x)
+//   resources/mobile/*-tab-*.png the iOS tab-bar rasters (1x/2x/3x), tab glyphs only
+//   resources/web/app-*.svg      the app marks' disc lockups (explicit RUST/CREAM)
+//   resources/web/app-*-64.png   the same lockups as 64px PNGs
 //   exploration/ui/_sheet-*.png  the review sheets (NOT shipped)
 //
 // All geometry comes from lib/ui-glyphs.mjs. This file declares none.
 //
 // Usage: npm run gen:ui   (or node scripts/gen-ui.mjs)
+//        node scripts/gen-ui.mjs --review   (the app marks' review page only)
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { CREAM, INK, INK_SOFT, PANEL, f4kMonoSvg } from "./lib/mark.mjs";
+import { CREAM, INK, INK_SOFT, PANEL, RUST, f4kMonoSvg } from "./lib/mark.mjs";
 import { STROKE, VIEW, markSvg, shippedSet } from "./lib/activity.mjs";
 import {
   FRAME_R_ALTERNATES,
   GLYPHS,
+  LOCKUP_RASTER_SIZES,
+  LOCKUP_VIEW,
   TAB_SCALES,
   TAB_SIZES,
+  appLockupSvg,
   fileFor,
+  glyphById,
   glyphRasterSvg,
   glyphSvg,
   kanbanBodyWithFrameR,
+  lockupFileFor,
+  lockupRasterFileFor,
   manifest,
   rasterFileFor,
 } from "./lib/ui-glyphs.mjs";
@@ -33,10 +42,21 @@ import {
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SHIP = join(ROOT, "assets", "ui");
 const MOB = join(ROOT, "resources", "mobile");
+const WEB = join(ROOT, "resources", "web");
 const OUT = join(ROOT, "exploration", "ui");
 
 const png = async (svg) => sharp(Buffer.from(svg)).png().toBuffer();
 const stripInner = (s) => s.replace(/^<svg[^>]*>/, "").replace(/<\/svg>$/, "");
+
+// --review: regenerate the app marks' review page (branding #26, signed off
+// 2026-12-06) into exploration/ui/apps.html and stop, the gen-priority.mjs
+// precedent. Nothing under assets/ or resources/ is written, so a later Design
+// round can redraw it from a card that may not write them.
+if (process.argv.includes("--review")) {
+  const { writeAppsReview } = await import("./review-ui-apps.mjs");
+  await writeAppsReview(OUT);
+  process.exit(0);
+}
 
 // ---------------------------------------------------------------------------
 // The shipped vectors.
@@ -104,8 +124,9 @@ async function assertTemplateImage(buf, size, label) {
   return { inked, opaque };
 }
 
+const TAB_GLYPHS = GLYPHS.filter((g) => g.tab);
 await mkdir(MOB, { recursive: true });
-for (const g of GLYPHS) {
+for (const g of TAB_GLYPHS) {
   for (const [i, size] of TAB_SIZES.entries()) {
     const buf = await png(glyphRasterSvg(g, { size, color: "#ffffff" }));
     const name = rasterFileFor(g, size);
@@ -114,7 +135,58 @@ for (const g of GLYPHS) {
     console.log(`  ${name}  ${TAB_SCALES[i]}x  alpha-only OK`);
   }
 }
-console.log(`Wrote ${GLYPHS.length * TAB_SIZES.length} tab raster(s) -> resources/mobile/`);
+console.log(`Wrote ${TAB_GLYPHS.length * TAB_SIZES.length} tab raster(s) -> resources/mobile/`);
+
+// ---------------------------------------------------------------------------
+// The app lockups: each app glyph in CREAM on the RUST disc, the <img> asset a
+// surface such as Umami's FAVICON_URL serves. The SVG is the one to serve; the
+// PNG is rasterized from the same explicit-hex string for a surface that
+// refuses SVG.
+//
+// What the checker cannot see is whether sharp actually PAINTED the lockup in
+// the brand's two colors (a glyph that fell back to black, or a disc that lost
+// its fill, is a valid PNG of the right size). So it is asserted here, the
+// assertTemplateImage precedent: it needs sharp, and the checker is sync.
+// ---------------------------------------------------------------------------
+
+const rgbOf = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+async function assertLockupRaster(buf, size, label) {
+  const { data, info } = await sharp(buf).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const fail = (msg) => {
+    throw new Error(`${label}: ${msg} (a lockup is the glyph in CREAM ${CREAM} on the RUST ${RUST} disc)`);
+  };
+  if (info.width !== size || info.height !== size) fail(`is ${info.width}x${info.height}, expected ${size}x${size}`);
+  if (info.channels !== 4) fail(`has ${info.channels} channels, expected RGBA`);
+  const at = (x, y) => Array.from(data.subarray((y * size + x) * 4, (y * size + x) * 4 + 4));
+  const is = (px, hex) => px[3] === 255 && rgbOf(hex).every((v, i) => px[i] === v);
+  const last = size - 1;
+  for (const [x, y] of [[0, 0], [last, 0], [0, last], [last, last]]) {
+    if (at(x, y)[3] !== 0) fail(`corner ${x},${y} has alpha ${at(x, y)[3]}, expected 0 (the disc is round)`);
+  }
+  // One lockup unit in from the disc's top edge: inside the ring, outside the
+  // glyph's grid (which starts (LOCKUP_VIEW - VIEW) / 2 units in).
+  const ring = [size / 2, Math.round(size / LOCKUP_VIEW)];
+  if (!is(at(...ring), RUST)) fail(`ring pixel ${ring} is rgba(${at(...ring)}), expected opaque ${RUST}`);
+  let cream = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (is(at(x, y), CREAM)) cream++;
+  if (!cream) fail(`no opaque ${CREAM} pixel, so the glyph never painted`);
+  return { cream };
+}
+
+const APP_GLYPHS = GLYPHS.filter((g) => g.kind === "app");
+await mkdir(WEB, { recursive: true });
+for (const g of APP_GLYPHS) {
+  await writeFile(join(WEB, lockupFileFor(g)), appLockupSvg(g) + "\n");
+  for (const size of LOCKUP_RASTER_SIZES) {
+    const buf = await png(appLockupSvg(g, { size }));
+    const name = lockupRasterFileFor(g, size);
+    const { cream } = await assertLockupRaster(buf, size, name);
+    await writeFile(join(WEB, name), buf);
+    console.log(`  ${name}  ring RUST, ${cream} CREAM px OK`);
+  }
+}
+console.log(`Wrote ${APP_GLYPHS.length} lockup(s) + ${APP_GLYPHS.length * LOCKUP_RASTER_SIZES.length} raster(s) -> resources/web/`);
 
 // ---------------------------------------------------------------------------
 // Review sheets. Artifacts under exploration/, so NOT held to byte determinism.
@@ -209,7 +281,7 @@ for (const g of GROUNDS) {
   // 4. Pixel truth: the shipped 1x raster, nearest-upscaled.
   caption("pixel truth - the shipped 25px raster at x8 (nearest), tinted as the OS would");
   y += 6;
-  const zoomSrc = await png(glyphRasterSvg(GLYPHS[0], { size: TAB_SIZES[0], color: g.fg }));
+  const zoomSrc = await png(glyphRasterSvg(glyphById("kanban"), { size: TAB_SIZES[0], color: g.fg }));
   const zoom = await sharp(zoomSrc).resize(TAB_SIZES[0] * 8, TAB_SIZES[0] * 8, { kernel: "nearest" }).png().toBuffer();
   rows.push(`<rect x="${PAD}" y="${y}" width="200" height="200" fill="${g.panel}"/>`);
   rows.push(`<image x="${PAD}" y="${y}" width="200" height="200" href="data:image/png;base64,${zoom.toString("base64")}"/>`);

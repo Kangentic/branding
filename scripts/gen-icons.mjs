@@ -40,10 +40,19 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { CREAM, PANEL, RUST, knockout, discOnSquare, f4kParts, f4kAlphaParts, f4kMonoSvg, cardKParts } from "./lib/mark.mjs";
 import { featureGraphicSvg, appStoreArtSvg, APP_STORE_SLOTS, FEATURE_FILE } from "./lib/feature-graphic.mjs";
-// Only to DOCUMENT the ui set's rasters in resources/README.md below. gen-ui.mjs
-// writes those files; this script owns the README that indexes resources/, and
-// deriving the rows from the lib keeps a filename from going stale here.
-import { GLYPHS as UI_GLYPHS, TAB_SCALES as UI_TAB_SCALES, TAB_SIZES as UI_TAB_SIZES, rasterFileFor as uiRasterFileFor } from "./lib/ui-glyphs.mjs";
+// Only to DOCUMENT the ui set's rasters and app lockups in resources/README.md
+// below. gen-ui.mjs writes those files; this script owns the README that
+// indexes resources/, and deriving the rows from the lib keeps a filename from
+// going stale here.
+import {
+  GLYPHS as UI_GLYPHS,
+  LOCKUP_RASTER_SIZES as UI_LOCKUP_RASTER_SIZES,
+  TAB_SCALES as UI_TAB_SCALES,
+  TAB_SIZES as UI_TAB_SIZES,
+  lockupFileFor as uiLockupFileFor,
+  lockupRasterFileFor as uiLockupRasterFileFor,
+  rasterFileFor as uiRasterFileFor,
+} from "./lib/ui-glyphs.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RES = join(ROOT, "resources");
@@ -252,14 +261,23 @@ await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}
 </svg>`)).png().toFile(join(EXPLORE, "preview.png"));
 
 // --- README ------------------------------------------------------------------
-// The ui set's tab rasters, indexed here because they live under resources/
-// even though gen-ui.mjs writes them.
-const uiRasterRows = UI_GLYPHS.flatMap((g) =>
+// The ui set's tab rasters (tab glyphs only) and the app marks' lockups,
+// indexed here because they live under resources/ even though gen-ui.mjs
+// writes them.
+const uiRasterRows = UI_GLYPHS.filter((g) => g.tab).flatMap((g) =>
   UI_TAB_SIZES.map(
     (size, i) =>
       `| ${uiRasterFileFor(g, size)} | iOS tab bar, ${UI_TAB_SCALES[i]}x of the 25pt metric | ${g.id} glyph (white on transparent) |`,
   ),
 ).join("\n");
+const uiApps = UI_GLYPHS.filter((g) => g.kind === "app");
+const uiLockupRows = [
+  `| ${uiApps.map(uiLockupFileFor).join(", ")} | an app's icon as an \`<img>\` beside other sites' favicons (Umami's \`FAVICON_URL\`); serve these | app mark lockup (cream glyph on the rust disc) |`,
+  ...UI_LOCKUP_RASTER_SIZES.map(
+    (size) =>
+      `| ${uiApps.map((g) => uiLockupRasterFileFor(g, size)).join(", ")} | the same lockups at ${size}px, for a surface that refuses SVG | app mark lockup |`,
+  ),
+].join("\n");
 
 await writeFile(join(RES, "README.md"), `# Kangentic brand resources (v2, Warm Craft)
 
@@ -313,6 +331,16 @@ macOS tray would take a template PNG derived from the pure mono, not an SVG.
 | logo.png (512) | JSON-LD publisher logo (shown large in search) | card-K |
 | brandmark-small.svg | in-page mark at nav/header sizes | F4k |
 | brandmark.svg | in-page mark at hero/social scale | card-K |
+${uiLockupRows}
+
+The \`app-*\` files are UI GLYPHS on a disc, not brandmark renditions: they
+carry no K and no F4k, so the two-tier rule above does not govern them. They
+are written by \`npm run gen:ui\` from the bare \`currentColor\` glyphs in
+\`../assets/ui/app-*.svg\`, which a surface that supplies its own tone should
+take instead. Their colors are baked in (an \`<img>\` resolves no stylesheet),
+and the SVG is the one to serve: it re-rasterizes at the display's resolution,
+where a browser at 1.25x or 1.5x resamples the PNG and loses its pixel
+alignment.
 
 ## mobile/ (kangentic-mobile, Expo)
 | File | Use | Mark |

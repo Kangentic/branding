@@ -50,6 +50,17 @@ macOS tray would take a template PNG derived from the pure mono, not an SVG.
 | logo.png (512) | JSON-LD publisher logo (shown large in search) | card-K |
 | brandmark-small.svg | in-page mark at nav/header sizes | F4k |
 | brandmark.svg | in-page mark at hero/social scale | card-K |
+| app-desktop.svg, app-mobile.svg, app-website.svg | an app's icon as an `<img>` beside other sites' favicons (Umami's `FAVICON_URL`); serve these | app mark lockup (cream glyph on the rust disc) |
+| app-desktop-64.png, app-mobile-64.png, app-website-64.png | the same lockups at 64px, for a surface that refuses SVG | app mark lockup |
+
+The `app-*` files are UI GLYPHS on a disc, not brandmark renditions: they
+carry no K and no F4k, so the two-tier rule above does not govern them. They
+are written by `npm run gen:ui` from the bare `currentColor` glyphs in
+`../assets/ui/app-*.svg`, which a surface that supplies its own tone should
+take instead. Their colors are baked in (an `<img>` resolves no stylesheet),
+and the SVG is the one to serve: it re-rasterizes at the display's resolution,
+where a browser at 1.25x or 1.5x resamples the PNG and loses its pixel
+alignment.
 
 ## mobile/ (kangentic-mobile, Expo)
 | File | Use | Mark |
