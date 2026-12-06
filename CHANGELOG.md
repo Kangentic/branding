@@ -2,6 +2,30 @@
 
 <!-- releases -->
 
+## [v2.18.0] - 2026-12-06
+
+### Features
+- Ship `agent-paused` for the desktop sidebar's paused count and the card's
+  Paused footer (e043a3d, Kangentic #1366). **One new file in
+  `assets/activity/`** and one additive entry in `activity.json`; the other
+  fourteen marks, `activity.css` and every earlier entry are byte-identical. The
+  `agent-working` ring, closed and still, with two bars: state `paused`, tone
+  `rest`, silhouette `ring`, floor 12px. Signed off 2026-12-06.
+  - Draw it in your muted tone. A surface that counts agents draws it as its own
+    count after idle and working, never folded into the idle count.
+  - It is not the pause button, which stays `control-pause-*` on the wider
+    control ring.
+  - At 12px on a 1x screen every edge of the ring and both bars is a whole
+    pixel. At 16px on 1x and 2x the bar edges are soft.
+  - Desktop: add `agent-paused` to `ACTIVITY_MARK_NAMES` and `RAW_MARKS`.
+  - Phone: add `agent-paused` to the synced marks when a phone surface draws it.
+  - Website: the file and the manifest entry arrive with the bump.
+
+### Other
+- State `agent-paused`'s measured distance from the pause button, 0.51 to 0.62,
+  in place of a rounded range, and record that it is not an agent at rest
+  (b2fa31f).
+
 ## [v2.17.0] - 2026-12-06
 
 ### Features
