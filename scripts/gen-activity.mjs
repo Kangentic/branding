@@ -2,7 +2,7 @@
 // harness that chose them.
 //
 // Writes TWO kinds of output, and the distinction matters:
-//   assets/activity/       SHIPPED. Fourteen marks + activity.css + activity.json.
+//   assets/activity/       SHIPPED. Fifteen marks + activity.css + activity.json.
 //                          Held to byte determinism by the release gate.
 //   exploration/activity/  REVIEW. compare.html and the size strips. Exempt.
 //
@@ -79,6 +79,10 @@ import {
   BLINK_REST_OPACITY,
   neighbourSvg,
   solidRing,
+  CARD_NEIGHBOURS,
+  PAUSED_BARS,
+  PAUSED_CANDIDATES,
+  paused,
 } from "./lib/activity.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -247,8 +251,12 @@ const ids = (list) => list.map((d) => d.id.toUpperCase()).join(", ");
 const toneOf = (g, mark) =>
   mark.tone === "active" ? g.active : mark.tone === "attention" ? g.attention : mark.tone === "rest" ? g.rest : g.fg;
 
-// The set's FOURTEEN marks and where each one lives, so the section reads as a
+// The set's FIFTEEN marks and where each one lives, so the section reads as a
 // set rather than as three indicators with two buttons bolted on.
+//
+// Fifteen as of 2026-12-06, when agent-paused joined for the desktop sidebar's
+// paused count and the card's Paused footer (Kangentic #1366, which waits on
+// this release), so its entry names where it WILL render too.
 //
 // Fourteen as of 2026-12-05, when workflow-idle and workflow-working joined for
 // the app rail's Workflows item (Kangentic #1351). Their entries name where they
@@ -269,6 +277,7 @@ const MARK_ROLES = {
   "agent-question": "pending adoption: desktop card 16, tooltip 12; phone card 16",
   "agent-approval": "pending adoption: desktop card 16, tooltip 12; phone card 16",
   "agent-stopped": "pending adoption: desktop card 16, tooltip 12; phone card 16",
+  "agent-paused": "pending adoption: desktop sidebar 16/12, card Paused footer 12",
   "terminal-idle": "sidebar 14, title bar 20",
   "terminal-working": "sidebar 14, title bar 20",
   "terminal-new": "sidebar 14, title bar 20",
@@ -3223,3 +3232,474 @@ ${motionCss()}
 `;
 await writeFile(join(OUT, "workflow.html"), wPage);
 console.log(`Wrote the workflow round (1 drawing, ${RAILS.length} rail grounds) -> exploration/activity/workflow.html + _workflow-zoom-*.png`);
+
+// ---------------------------------------------------------------------------
+// THE PAUSED ROUND, 2026-12-06 (Kangentic #1366, branding #27). Review only.
+//
+// agent-paused: agent-working's ring, closed and still, with two bars. The ring
+// was settled on the #1366 canvas; the four bar settings in PAUSED_CANDIDATES
+// are the open question, and this page puts them where the mark will draw. The
+// surfaces are read off the desktop's code rather than the canvas: the project
+// row's SidebarActivityCounts (marks at 16, 4px to an 11px semibold tabular
+// count, pairs 8px apart, the idle and working marks in --kng-attention and
+// --kng-active) and the card's Paused footer, CardStatusBar in task-card-view.tsx
+// (lucide CirclePause at 12 in fg-faint). The paused count takes fg-muted, as the
+// brief says. Signed off 2026-12-06: C, on-12, was promoted into d1 the same
+// day, so the shipped mark is assets/activity/agent-paused.svg. This section
+// still writes nothing to assets/ itself; the guard below holds its C row to the
+// shipped mark, so the page cannot show a different drawing from what ships.
+//
+// paused.html is self-contained for the same reason stopped.html is: it is
+// published exactly as written.
+// ---------------------------------------------------------------------------
+
+const pMark = (c) => ({
+  id: "agent-paused",
+  role: "paused; the paused count",
+  silhouette: "ring",
+  state: "paused",
+  tone: "rest",
+  ...paused(c.id),
+  motion: null,
+  rest: REST_STATIC,
+});
+const P_ROWS = PAUSED_CANDIDATES.map((c, i) => ({ ...c, letter: String.fromCharCode(65 + i), bars: PAUSED_BARS[c.id], mark: pMark(c) }));
+// lucide's CirclePause, what the Paused footer draws today, as a mark object so
+// qInk and qZoom take it the way they take a shipped mark.
+const CIRCLE_PAUSE = { id: "circle-pause", tone: "rest", outline: CARD_NEIGHBOURS["circle-pause"], interior: "", motion: null, rest: REST_STATIC };
+const TERMINAL_IDLE = shipped("terminal-idle");
+
+// The grounds, each with the two greys the desktop gives a paused glyph: `muted`
+// (fg-muted, the sidebar count) and `faint` (fg-faint, the card footer). The
+// phone and the web have no paused glyph of their own yet, so both take their
+// own rest tone there.
+const P_DARK = { ...S_DARK, muted: S_DARK.soft, rest: S_DARK.soft };
+const P_LIGHT = { ...S_LIGHT, muted: S_LIGHT.soft, rest: S_LIGHT.soft };
+const P_PHONE = { ...S_PHONE, muted: PHONE.rest, faint: PHONE.rest, rest: PHONE.rest };
+const P_WEB = { ...S_WEB, muted: GROUNDS[2].rest, faint: GROUNDS[2].rest, rest: GROUNDS[2].rest };
+const P_DESK = [P_DARK, P_LIGHT];
+const P_ALL = [P_DARK, P_LIGHT, P_PHONE, P_WEB];
+
+const paInk = (color, m, size, opts = {}) => qInk(color, m, size, opts);
+
+// ---- The sidebar ---------------------------------------------------------------
+
+// Four project rows. Counts follow SidebarActivityCounts' order, idle then
+// working, with paused after them, where #1366 puts it. The Command Terminal
+// indicator sits last in the cluster on one row, as ProjectListItem draws it, in
+// its `idle` tone (amber, waiting on you). Terminals cannot be paused. Their
+// `rest` tone (CommandTerminalTone in transient-session-slice.ts) is grey, but it
+// is reached only while a terminal's activity is still undefined: isActive and
+// requiresUserInteraction in shared/activity-state.ts put every defined state in
+// active or idle. So the paused count is the cluster's only steady grey mark, and
+// the mock draws the terminal in a tone it actually holds.
+const P_PROJECTS = [
+  // The full cluster: all four indicators at once, the widest a row gets.
+  { name: "kangentic", idle: 1, working: 3, paused: 2, terminal: 1, full: true },
+  { name: "kangentic-branding", working: 1, paused: 1, active: true, terminal: 1 },
+  { name: "kangentic-mobile", paused: 4 },
+  { name: "kangentic.com", idle: 2 },
+];
+
+const pCount = (color, mark, count, px, live = false) =>
+  `<span class="pc" style="color:${color}">${markSvg(mark, { size: px, ...(live ? {} : { resting: true }) })}<b style="height:${px}px">${count}</b></span>`;
+
+function pSidebar(s, pausedMark) {
+  const cluster = (p) =>
+    [
+      p.idle ? pCount(s.attention, IDLE, p.idle, 16) : "",
+      p.working ? pCount(s.active, WORKING, p.working, 16, true) : "",
+      p.paused && pausedMark ? pCount(s.muted, pausedMark, p.paused, 16) : "",
+      p.terminal ? pCount(s.attention, TERMINAL_IDLE, p.terminal, 16) : "",
+    ].join("");
+  const row = (p) => {
+    const c = cluster(p);
+    return `<div class="pr${p.active ? " pr--on" : ""}"><span class="pr-name">${p.name}</span>${c ? `<span class="pr-cl">${c}</span>` : ""}</div>`;
+  };
+  // The four-indicator row's cluster again at 2x (CSS zoom, so a vector rescale,
+  // not a pixel enlargement: Pixel truth below is the pixel view).
+  const full = P_PROJECTS.find((p) => p.full);
+  return `<div class="ps" style="${sTokens(s)}">${P_PROJECTS.map(row).join("")}</div><div class="ps-big" style="${sTokens(s)}"><span class="pr-cl">${cluster(full)}</span><span class="ps-big-cap">${full.name}'s four, at 2x</span></div>`;
+}
+
+function pSidebars(s) {
+  const cols = [
+    { id: "today", note: "no paused count", mark: null },
+    { id: "the canvas's 7B", note: "lucide CirclePause", mark: CIRCLE_PAUSE },
+    ...P_ROWS.map((r) => ({ id: `${r.letter}. ${r.id}`, note: r.idea, mark: r.mark })),
+  ];
+  return sTile(
+    s,
+    `<div class="ps-grid">${cols.map((c) => `<figure class="ps-fig"><figcaption><b>${c.id}</b><span>${esc(c.note)}</span></figcaption>${pSidebar(s, c.mark)}</figure>`).join("")}</div>`,
+  );
+}
+
+// ---- The card footer -------------------------------------------------------------
+
+function pFooterCard(s, mark, label) {
+  return `<div class="pcard"><div class="pcard-hd"><span class="pcard-title">Run the database migration</span><span class="pcard-id">#455</span></div><p class="pcard-desc">Suspended with the rest of the queue.</p><div class="pcard-ft" style="color:${s.faint}">${paInk(s.faint, mark, TOOLTIP_SIZE, { resting: true })}<span>${label}</span></div></div>`;
+}
+
+function pFooters(s) {
+  const cols = [{ id: "today", mark: CIRCLE_PAUSE }, ...P_ROWS.map((r) => ({ id: `${r.letter}. ${r.id}`, mark: r.mark }))];
+  return sTile(s, `<div class="pf-grid">${cols.map((c) => `<figure class="pf-fig"><figcaption>${c.id}</figcaption>${pFooterCard(s, c.mark, "Paused")}</figure>`).join("")}</div>`);
+}
+
+// ---- The four settings at 64 --------------------------------------------------------
+
+function pDirections() {
+  const spec = (s, r) =>
+    `<div class="p-spec" style="${sTokens(s)}"><figure>${paInk(s.active, WORKING, 64, { resting: true })}<figcaption>working, held</figcaption></figure><figure>${paInk(s.muted, r.mark, 64)}<figcaption>paused</figcaption></figure><span class="p-trio">${[
+      [s.attention, IDLE],
+      [s.active, WORKING],
+      [s.muted, r.mark],
+    ]
+      .map(([c, m]) => paInk(c, m, 16, { resting: true }))
+      .join("")}</span><span class="p-trio">${[
+      [s.attention, IDLE],
+      [s.active, WORKING],
+      [s.muted, r.mark],
+    ]
+      .map(([c, m]) => paInk(c, m, 12, { resting: true }))
+      .join("")}</span></div>`;
+  return `<div class="dirs">${P_ROWS.map(
+    (r) => `<article class="dir">
+      <h3><span class="p-letter">${r.letter}</span>${r.id}</h3>
+      <p class="dir-idea">${esc(r.idea)}</p>
+      ${spec(P_DARK, r)}
+      ${spec(P_LIGHT, r)}
+      <p class="p-nums">bars ${r.bars.w} wide, ${r.bars.h} tall, ${r.bars.gap} apart</p>
+      <p>${esc(r.note)}.</p>
+      <p><b>Cost:</b> ${esc(r.risk)}.</p>
+    </article>`,
+  ).join("")}</div>`;
+}
+
+// ---- Down the sizes ---------------------------------------------------------------------
+
+const P_SIZES = [12, 14, 15, 16, 20, 24, 40];
+
+function pLadder(s) {
+  const rows = [
+    { id: "agent-working", note: "held still, the ring it is drawn from", cell: (px) => paInk(s.active, WORKING, px, { resting: true }) },
+    { id: "CirclePause", note: "lucide, the footer today", cell: (px) => paInk(s.muted, CIRCLE_PAUSE, px) },
+    ...P_ROWS.map((r, i) => ({ id: `${r.letter}. ${r.id}`, note: `${r.bars.w} / ${r.bars.h} / gap ${r.bars.gap}`, cell: (px) => paInk(s.muted, r.mark, px), rule: i === 0 })),
+    { id: "control-pause-idle", note: "the pause button, r=10", cell: (px) => paInk(s.muted, PAUSE_BUTTON, px), rule: true },
+  ];
+  const head = P_SIZES.map((px) => `<th>${px}px${px === 16 ? "<span>sidebar</span>" : px === 12 ? "<span>footer, floor</span>" : px === 20 ? "<span>button</span>" : ""}</th>`).join("");
+  const body = rows.map((row) => `<tr class="${row.rule ? "w-rule" : ""}"><th>${row.id}<span>${row.note}</span></th>${P_SIZES.map((px) => `<td>${row.cell(px)}</td>`).join("")}</tr>`).join("");
+  return sTile(s, `<div class="scroll"><table class="wl"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>`);
+}
+
+// ---- Beside the pause button -------------------------------------------------------------
+
+function pButtons(s) {
+  const rows = P_ROWS.map(
+    (r) =>
+      `<tr><th>${r.letter}. ${r.id}</th><td><span class="four">${paInk(s.muted, r.mark, 16)}${paInk(s.muted, PAUSE_BUTTON, CONTROL_RENDER_PX)}</span></td><td><span class="four">${paInk(s.muted, r.mark, 20)}${paInk(s.muted, PAUSE_BUTTON, 20)}</span></td><td><span class="four">${paInk(s.muted, r.mark, 40)}${paInk(s.muted, PAUSE_BUTTON, 40)}</span></td></tr>`,
+  ).join("");
+  return sTile(
+    s,
+    `<div class="scroll"><table class="sz"><thead><tr><th></th><th>each at its real size: 16, then the button at 20</th><th>both at 20</th><th>both at 40</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+  );
+}
+
+// ---- Pixel truth -------------------------------------------------------------------------
+
+const P_ZOOM_ROWS = [
+  { id: "agent-working", mark: WORKING },
+  { id: "CirclePause", mark: CIRCLE_PAUSE },
+  ...P_ROWS.map((r) => ({ id: `${r.letter}. ${r.id}`, mark: r.mark })),
+  // In the paused grey like every row below the ring, so the sheet compares shape
+  // and not tone. The button's own tone is amber.
+  { id: "pause button", mark: { ...PAUSE_BUTTON, tone: "rest" } },
+];
+const pZooms = [];
+for (const g of P_DESK) pZooms.push({ g, png: await qZoom(g, P_ZOOM_ROWS, "paused") });
+
+// ---- Measured -------------------------------------------------------------------------------
+
+// How hard the bars' edges land, at dpr 1 through 2: the mean of the six edges
+// (two sides of each bar, then the top and bottom), by strokeCoverage, which
+// scores a filled bar of width w centred on c exactly as a stroke of width w.
+const barSoftness = (b, cssPx, dpr) => {
+  const px = cssPx * dpr;
+  const left = strokeCoverage(VIEW / 2 - b.gap / 2 - b.w / 2, px, { stroke: b.w }).softness;
+  const right = strokeCoverage(VIEW / 2 + b.gap / 2 + b.w / 2, px, { stroke: b.w }).softness;
+  const tops = strokeCoverage(VIEW / 2, px, { stroke: b.h }).softness;
+  return (left + right + tops) / 3;
+};
+const P_SOFT_SIZES = [12, 16];
+
+function pSoftness() {
+  const head = P_SOFT_SIZES.map((px) => DPRS.map((d) => `<th>${px}px<span>${d}x</span></th>`).join("")).join("");
+  const ringRow = `<tr><th>the ring<span>its side extrema, x 3 and 21</span></th>${P_SOFT_SIZES.map((px) => DPRS.map((d) => `<td>${((softnessAt(VIEW / 2 - RING_R, px, d) + softnessAt(VIEW / 2 + RING_R, px, d)) / 2).toFixed(2)}</td>`).join("")).join("")}</tr>`;
+  const rows = P_ROWS.map(
+    (r) => `<tr><th>${r.letter}. ${r.id}<span>the bars' six edges</span></th>${P_SOFT_SIZES.map((px) => DPRS.map((d) => `<td>${barSoftness(r.bars, px, d).toFixed(2)}</td>`).join("")).join("")}</tr>`,
+  ).join("");
+  return `<figure class="m-fig"><figcaption>Edge softness: 0 is every edge on a device pixel boundary, 1 is the softest</figcaption><div class="scroll"><table class="dist"><thead><tr><th></th>${head}</tr></thead><tbody>${ringRow}${rows}</tbody></table></div></figure>`;
+}
+
+function pSpans() {
+  const u = (v, px) => ((v * px) / VIEW).toFixed(2);
+  const rows = P_ROWS.map(
+    (r) => `<tr><th>${r.letter}. ${r.id}</th><td>${r.bars.w}</td><td>${u(r.bars.w, 12)}</td><td>${u(r.bars.w, 16)}</td><td>${r.bars.gap}</td><td>${u(r.bars.gap, 12)}</td><td>${u(r.bars.gap, 16)}</td><td>${r.bars.h}</td><td>${u(r.bars.h, 12)}</td><td>${u(r.bars.h, 16)}</td></tr>`,
+  ).join("");
+  const ring = `<tr><th>the ring's stroke</th><td>${STROKE}</td><td>${u(STROKE, 12)}</td><td>${u(STROKE, 16)}</td><td colspan="3"></td><td>${2 * RING_R + STROKE}</td><td>${u(2 * RING_R + STROKE, 12)}</td><td>${u(2 * RING_R + STROKE, 16)}</td></tr>`;
+  return `<figure class="m-fig"><figcaption>Bar width, gap and height, in units, then px at 12 and 16, dpr 1 (the ring row's height is its whole ink)</figcaption><div class="scroll"><table class="dist"><thead><tr><th></th><th>w</th><th>12</th><th>16</th><th>gap</th><th>12</th><th>16</th><th>h</th><th>12</th><th>16</th></tr></thead><tbody>${ring}${rows}</tbody></table></div></figure>`;
+}
+
+// Shape distance at true size (inkDistance: 0 is the same drawing, 1 shares no
+// ink), and ink weight against the envelope beside it in the row. Shape only:
+// tone and context are what separate the mark from the button on a real screen.
+const pDistance = async (size) => {
+  const plain = (m) => markSvg(m, { size, resting: true });
+  const against = [
+    { id: "working ring", svg: plain(WORKING) },
+    { id: "envelope", svg: plain(IDLE) },
+    { id: "CirclePause", svg: plain(CIRCLE_PAUSE) },
+    { id: "pause button", svg: plain(PAUSE_BUTTON) },
+  ];
+  const nb = await Promise.all(against.map((a) => alphaOf(a.svg)));
+  const envInk = nb[1].reduce((a, v) => a + v, 0);
+  const rows = [];
+  for (const r of P_ROWS) {
+    const px = await alphaOf(plain(r.mark));
+    const ink = px.reduce((a, v) => a + v, 0) / envInk;
+    rows.push({ id: `${r.letter}. ${r.id}`, cells: nb.map((x) => inkDistance(px, x)), ink });
+  }
+  const cpPx = nb[2];
+  rows.unshift({ id: "CirclePause, today", cells: nb.map((x, i) => (i === 2 ? null : inkDistance(cpPx, x))), ink: cpPx.reduce((a, v) => a + v, 0) / envInk });
+  return { size, against, rows };
+};
+const P_DIST = [await pDistance(12), await pDistance(16)];
+
+function pDistanceTable(t) {
+  const head = t.against.map((a) => `<th>${a.id}</th>`).join("");
+  const rows = t.rows
+    .map((r) => `<tr><th>${r.id}</th>${r.cells.map((v) => (v === null ? `<td class="d-self"></td>` : `<td>${v.toFixed(2)}</td>`)).join("")}<td>${r.ink.toFixed(2)}</td></tr>`)
+    .join("");
+  return `<figure class="m-fig"><figcaption>${t.size}px: shape distance from each neighbour, then ink against the envelope</figcaption><div class="scroll"><table class="dist"><thead><tr><th></th>${head}<th>ink</th></tr></thead><tbody>${rows}</tbody></table></div></figure>`;
+}
+
+// The guard: the page's selected row must BE the shipped mark, field for field,
+// so the page cannot show a C that differs from assets/activity/agent-paused.svg.
+{
+  const picked = P_ROWS.find((r) => r.selected);
+  const live = shipped("agent-paused");
+  if (!picked || !live) throw new Error("paused round: no selected setting, or agent-paused is not in d1");
+  for (const k of Object.keys(picked.mark)) {
+    if (picked.mark[k] !== live[k]) throw new Error(`paused round: ${picked.id}'s ${k} differs from the shipped agent-paused`);
+  }
+}
+
+// The entry activity.json carries, read from the lib's own manifest(), so the
+// page cannot quote a different contract from the one the build writes.
+const P_ENTRY = { "agent-paused": manifest().marks["agent-paused"] };
+
+const pPage = `<title>Agent paused mark</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE work: a design review in the repo's Warm Craft page shell (workflow.html's)
+   IDEA the sidebar row and the card footer, drawn from the desktop's own components, carrying each setting in place
+   PICTURE six sidebars per theme, then five footers, then the specimens
+   COLOUR cream page; each specimen tile painted in the desktop theme's real tokens
+   TYPE Bricolage Grotesque display + IBM Plex Sans, Plex Mono for data
+   LAYOUT in place first, then the settings, sizes, the button, pixels, numbers, decisions; one column on a phone */
+:root { --bg: #fdfbf7; --surface: #f6f1e8; --fg: #24201b; --soft: #6e6659; --rule: rgba(36, 32, 27, 0.16); --accent: #c0562f; --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif; --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #1d1915; --surface: #262019; --fg: #f3ede3; --soft: #b5a892; --rule: rgba(243, 237, 227, 0.14); --accent: #e07a52; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #1d1915; --surface: #262019; --fg: #f3ede3; --soft: #b5a892; --rule: rgba(243, 237, 227, 0.14); --accent: #e07a52; color-scheme: dark; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55; overflow-x: clip; margin: 0; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 40px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+.wrap > * { min-width: 0; }
+header { display: grid; gap: 12px; max-width: 74ch; }
+.eyebrow { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+h1 { font-family: var(--display); font-size: clamp(30px, 5vw, 44px); line-height: 1.05; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 24px; margin: 0; text-wrap: balance; }
+h3 { font-family: var(--display); font-size: 19px; margin: 0; display: flex; gap: 10px; align-items: baseline; }
+p { margin: 0; }
+.lede { color: var(--soft); }
+.lede b, section > p b { color: var(--fg); }
+section { display: grid; gap: 16px; min-width: 0; }
+section > p { max-width: 74ch; color: var(--soft); }
+.scroll { overflow-x: auto; }
+.ink { display: inline-flex; flex: none; }
+.ink svg { display: block; }
+.tile { background: var(--t-bg); color: var(--t-fg); border-radius: 8px; padding: 16px; display: grid; gap: 14px; min-width: 0; }
+.tile-hd { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.tile-hd b { color: var(--t-fg); font-weight: 500; }
+.stackt { display: grid; gap: 16px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { font: 500 13px var(--body); color: var(--fg); background: var(--surface); border: 1px solid var(--rule); border-radius: 8px; padding: 8px 12px; min-height: 40px; cursor: pointer; }
+.tools button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+
+/* the sidebar rows, from ProjectListItem + SidebarActivityCounts: py-2.5 px-3, 14px/500 name, counts gap-2, pairs gap-1, 11px semibold tabular */
+.ps-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px 20px; }
+.ps-fig { margin: 0; display: grid; gap: 8px; align-content: start; }
+.ps-fig figcaption { font-family: var(--mono); font-size: 12px; color: var(--t-soft); display: grid; }
+.ps-fig figcaption b { color: var(--t-fg); font-weight: 500; }
+.ps { background: var(--t-panel); border: 1px solid var(--t-edge); border-radius: 6px; padding: 4px 0; font-family: "Segoe UI", system-ui, sans-serif; }
+.pr { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-left: 2px solid transparent; }
+.pr--on { background: color-mix(in srgb, var(--t-fg) 8%, transparent); border-left-color: #d49850; }
+.pr-name { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; color: var(--t-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pr--on .pr-name { color: var(--t-fg); }
+.pr-cl { flex: none; display: flex; align-items: center; gap: 8px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.pc { display: flex; align-items: center; gap: 4px; }
+.pc svg { display: block; flex: none; }
+.pc b { display: flex; align-items: center; justify-content: center; min-width: 1ch; font-weight: 600; }
+.ps-big { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 10px 12px; background: var(--t-panel); border: 1px solid var(--t-edge); border-radius: 6px; font-family: "Segoe UI", system-ui, sans-serif; }
+.ps-big .pr-cl { zoom: 2; }
+.ps-big-cap { font-family: var(--mono); font-size: 11px; color: var(--t-soft); }
+
+/* the card footer, from CardStatusBar: mt-2 pt-2 border-t, 12px glyph, 12px label in fg-faint */
+.pf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 16px; }
+.pf-fig { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; }
+.pf-fig figcaption { font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.pcard { background: var(--t-panel); border: 1px solid color-mix(in srgb, var(--t-soft) 40%, transparent); border-radius: 6px; padding: 10px; font-family: "Segoe UI", system-ui, sans-serif; }
+.pcard-hd { display: flex; align-items: center; gap: 6px; }
+.pcard-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pcard-id { font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.pcard-desc { font-size: 12px; color: var(--t-soft); margin-top: 4px; }
+.pcard-ft { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--t-edge); display: flex; align-items: center; gap: 6px; font-size: 12px; }
+
+/* the settings */
+.dirs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 20px; }
+.dir { background: var(--surface); border-radius: 8px; padding: 16px; display: grid; gap: 10px; align-content: start; }
+.dir p { color: var(--soft); font-size: 14px; }
+.dir p b { color: var(--fg); }
+.dir-idea { color: var(--fg) !important; font-weight: 500; }
+.p-letter { font: 700 22px/1 var(--display); color: var(--accent); }
+.p-nums { font-family: var(--mono); font-size: 12px !important; }
+.p-spec { background: var(--t-bg); color: var(--t-fg); border-radius: 8px; padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.p-spec figure { margin: 0; display: grid; justify-items: center; gap: 4px; }
+.p-spec figcaption { font-family: var(--mono); font-size: 11px; color: var(--t-soft); }
+.p-trio { display: inline-flex; gap: 8px; align-items: center; }
+
+/* tables */
+.wl { border-collapse: collapse; font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.wl th, .wl td { padding: 8px 14px 8px 0; text-align: left; font-weight: 400; vertical-align: middle; }
+.wl thead th { vertical-align: bottom; white-space: nowrap; }
+.wl thead th span, .wl tbody th span { display: block; font-size: 10px; color: var(--t-soft); }
+.wl tbody th { color: var(--t-fg); white-space: nowrap; }
+.w-rule th, .w-rule td { border-top: 1px solid var(--t-edge); }
+.sz { border-collapse: collapse; font-family: var(--mono); font-size: 12px; color: var(--t-soft); }
+.sz th, .sz td { padding: 8px 18px 8px 0; text-align: left; font-weight: 400; vertical-align: middle; }
+.sz tbody th { color: var(--t-fg); white-space: nowrap; }
+.four { display: inline-flex; gap: 10px; align-items: center; }
+.m-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 24px; }
+.m-fig { margin: 0; display: grid; gap: 8px; min-width: 0; }
+.m-fig figcaption { font-family: var(--mono); font-size: 12px; color: var(--soft); }
+.dist { border-collapse: collapse; font-family: var(--mono); font-size: 12px; font-variant-numeric: tabular-nums; }
+.dist th, .dist td { padding: 6px 10px; text-align: right; font-weight: 400; border-top: 1px solid var(--rule); color: var(--soft); white-space: nowrap; }
+.dist thead th { border-top: 0; vertical-align: bottom; }
+.dist thead th span { display: block; font-size: 10px; }
+.dist tbody th { text-align: left; color: var(--fg); padding-left: 0; }
+.dist tbody th span { display: block; font-size: 10px; color: var(--soft); }
+pre { margin: 0; overflow-x: auto; background: var(--surface); border-radius: 8px; padding: 14px; font: 12px/1.5 var(--mono); }
+.zoom { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 16px; }
+.zoom img { display: block; max-width: 100%; height: auto; border-radius: 8px; image-rendering: pixelated; }
+.zoom figure { margin: 0; overflow-x: auto; }
+
+/* decisions */
+.dec { display: grid; gap: 12px; padding: 0; margin: 0; list-style: none; counter-reset: d; }
+.dec li { counter-increment: d; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 4px 12px; background: var(--surface); border-radius: 8px; padding: 14px; }
+.dec li::before { content: counter(d); grid-row: span 3; font: 700 22px/1 var(--display); color: var(--accent); }
+.dec b { font-family: var(--display); font-size: 17px; }
+.dec p { color: var(--soft); font-size: 14px; }
+.dec .rec { color: var(--fg); }
+footer { font-family: var(--mono); font-size: 12px; color: var(--soft); }
+body.frozen .kng-spin { animation: none; }
+${motionCss()}
+</style>
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Activity marks, Kangentic #1366</span>
+    <h1>Agent paused mark</h1>
+    <p class="lede">The desktop sidebar is adding a paused count to each project row, beside the idle envelope and the working ring. This page draws the mark for that count, <b>agent-paused</b>, as the sixth agent mark in the set.</p>
+    <p class="lede">The #1366 canvas settled the drawing: <b>agent-working's ring, closed and still, with two filled bars inside it</b>, drawn in the muted grey. The ring is the working ring exactly (r 9, stroke 2), so it draws the same 13px of ink at 16 and sits on the indicator keyline. Only the bars are open. The four settings below each change one thing about them and nothing else.</p>
+    <p class="lede">The mark draws at two sizes, read off the desktop's code. The sidebar row draws its counts at <b>16</b>. The card's Paused footer draws its glyph at <b>12</b>, and #1366 moves that footer to this mark too. So 12 is a size it draws at every day, not just the floor.</p>
+  </header>
+
+  <section>
+    <h2>In the sidebar</h2>
+    <p>Project rows as ProjectListItem and SidebarActivityCounts draw them, at true size: the envelope and its count in amber, the working ring in green (it spins here, as it does in the app), then the paused count in fg-muted. The first panel is today, with no paused count. The second is the canvas's 7B, lucide's CirclePause, for scale: its circle is r 10, so it draws 2 units taller than the ring beside it, 1.3px at 16.</p>
+    <p>The kangentic row carries <b>all four indicators at once</b>: idle, working, paused and the Command Terminal, the widest the cluster gets. Under each panel that cluster is drawn again at 2x.</p>
+    <p>The Command Terminal is drawn in amber: a terminal is green while its agent works and amber once it waits on you, and it cannot be paused. SidebarCommandTerminalIndicator does have a grey <b>rest</b> tone, but only for a terminal whose agent has reported no state yet, a moment after it starts. Every reported state is green or amber. So <b>the paused count is the only steady grey mark in the sidebar</b>, and the grey itself says paused: nothing beside it competes for that tone.</p>
+    <div class="tools"><button type="button" id="freeze" aria-pressed="false">Stop the working ring</button></div>
+    <div class="stackt">${P_DESK.map(pSidebars).join("")}</div>
+  </section>
+
+  <section>
+    <h2>On the card footer</h2>
+    <p>The Paused footer as CardStatusBar draws it: a 12px glyph and a 12px label, both in fg-faint, under a divider. Today it is CirclePause. This is where the bars are smallest, and where they have to stay two bars rather than one smudge.</p>
+    <div class="stackt">${P_DESK.map(pFooters).join("")}</div>
+  </section>
+
+  <section>
+    <h2>The four settings</h2>
+    <p>Each one at 64 beside the working ring it is drawn from, then the three agent counts in a row at 16 and at 12: envelope, ring, paused.</p>
+    ${pDirections()}
+  </section>
+
+  <section>
+    <h2>Down the sizes</h2>
+    <p>One mark alone, from the 12px floor to 40, on all four grounds. The phone and the website have no paused glyph yet, so they draw it in their own rest grey. The working ring is held still for comparison. The pause button sits at the bottom of each table, because it is the drawing this one must not be taken for.</p>
+    <div class="stackt">${P_ALL.map(pLadder).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Beside the pause button</h2>
+    <p>The drawing is very close to the pause button, <b>control-pause-idle</b>, brought onto the indicator ring. The set has rejected that drawing twice. In July, d7 tried it as the idle mark and was rejected because "a pause ring reads as a control, never as an idle agent with something waiting". The pause button was also briefly set at r 9 and moved back because it rendered small. Neither ruling applies here. d7 needed the mark to mean "finished, something here for you", and a pause sign cannot say that. This mark means paused, so the pause sign is the point. The button keeps its r 10.</p>
+    <p>At true size the pixel measure puts every setting 0.5 to 0.6 from the button (under Measured), about as far as from the envelope. Almost all of that is the button's larger ring, r 10 against r 9, which moves every outline pixel. Drawn at one scale they are the same sign, so the number confirms the size difference, not a difference in shape. What separates them is <b>where they sit and how they are drawn</b>. The button is a 20px target at r 10, in a header, beside a spinner. This mark is 16 or 12, on the 18 keyline, in grey, still, with a number beside it, in a sidebar row or a card footer. The two never share a surface.</p>
+    <div class="stackt">${P_DESK.map(pButtons).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Pixel truth</h2>
+    <p>Each mark rasterized at 12, 14, 15 and 16 and enlarged eight times, in the desktop's paused grey. The 12 column is the footer. Look at the gap between the two bars there: at 1.2px (A) and 1px (B) it is the thinnest thing in the mark.</p>
+    <div class="zoom">${pZooms.map(({ g, png }) => `<figure><img src="data:image/png;base64,${png.toString("base64")}" alt="${g.label}: pixel-truth enlargement of the working ring, CirclePause, the four paused settings and the pause button, at 12, 14, 15 and 16 pixels"></figure>`).join("")}</div>
+  </section>
+
+  <section>
+    <h2>Measured</h2>
+    <p>The bars are inside the outline, so the gate's pixel-lattice check never reads them. These are review numbers. Display scaling changes them a lot: the desktop runs at 1x, 1.25x, 1.5x and 2x, and no one setting is sharp at all four.</p>
+    <div class="m-grid">${pSpans()}${pSoftness()}</div>
+    <div class="m-grid">${P_DIST.map(pDistanceTable).join("")}</div>
+  </section>
+
+  <section>
+    <h2>The manifest entry</h2>
+    <p>What activity.json carries for agent-paused, read from the lib's own manifest(). <b>state</b> is a new value, paused, as terminal-new has action. <b>tone</b> is rest, the consumer's muted grey, which is what the desktop draws it in. <b>silhouette</b> is ring, the working ring's family. The floor is 12, from the agent- prefix, and it is static.</p>
+    <pre>${esc(JSON.stringify(P_ENTRY, null, 2))}</pre>
+  </section>
+
+  <section>
+    <h2>Signed off, 2026-12-06</h2>
+    <p>The owner signed off with no picks of their own, so both decisions took this page's recommendation: <b>C, on-12</b>, and <b>the manifest entry as written</b>.</p>
+    <p><b>Shipped.</b> C was promoted into the set the same day and ships as <code>assets/activity/agent-paused.svg</code>, with the entry above in activity.json. The generator checks that row C on this page is the shipped mark, field for field.</p>
+    <ol class="dec">
+      <li><b>The bars: C, on-12</b><p>A is the canvas as drawn. B gives the bars the ring's own weight, spaced like lucide's pause sign. C is B with the gap widened to 4, so every edge is a whole pixel at 12. D gives heavier bars, with every edge a whole pixel at 16.</p><p class="rec">Recommended: C. A and B blur into one block at 12 on a 1x display, so they fail the footer. C is the only setting that stays two clean bars there, with a 2px gap, and it is also sharp at 12 on 2x and at 16 on 1.5x, the common Windows setting. Its bars weigh what the ring weighs, so it reads as the ring's own hand. The cost: at 16 on 1x and 2x its bar edges are soft and the sign sits a little loose. D is the other real choice. It is sharp at 16 on 1x and 2x and draws almost the envelope's ink (0.98), but its bars soften at 12. Pick D if the sidebar at 16 matters more than the footer at 12.</p></li>
+      <li><b>The manifest entry: as written above, picked</b><p>state paused, tone rest, silhouette ring, floor 12, static.</p><p class="rec">Recommended: as written. A consumer reads file, reducedMotion and minPx, and the rest names it plainly.</p></li>
+    </ol>
+  </section>
+
+  <footer>Generated by scripts/gen-activity.mjs from scripts/lib/activity.mjs (PAUSED_BARS, PAUSED_CANDIDATES). The sidebar and footer chrome are read off kangentic's SidebarActivityCounts.tsx, ProjectListItem.tsx and task-card-view.tsx. CirclePause is lucide-react's, as the desktop installs it.</footer>
+</div>
+<script>
+{
+  const btn = document.getElementById("freeze");
+  btn.addEventListener("click", () => {
+    const on = btn.getAttribute("aria-pressed") !== "true";
+    btn.setAttribute("aria-pressed", String(on));
+    document.body.classList.toggle("frozen", on);
+  });
+}
+</script>
+`;
+await writeFile(join(OUT, "paused.html"), pPage);
+console.log(`Wrote the paused round (${P_ROWS.length} settings) -> exploration/activity/paused.html + _paused-zoom-*.png`);

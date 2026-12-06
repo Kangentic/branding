@@ -112,6 +112,47 @@ is owned here to prevent.
       floor (12 reads in both frames), two `<rect>`s as the outline (above),
       and, upstream on the canvas, 2B (the whole icon breathing) and 2C (a
       tinted tile). The full record is the comment at `WORKFLOW` in the lib.
+  - `agent-paused` (added 2026-12-06, Kangentic #1366) is `agent-working`'s
+    ring, closed and still, **18 x 18** on the indicator keyline, with two
+    `<rect>` bars inside (`PAUSED_BARS`, `PAUSED_DEFAULT`). Its tone is `rest`,
+    the first agent mark whose tone is grey (`workflow-idle`, a rail item, is
+    the only other mark whose default tone is `rest`), because a paused agent
+    is neither running nor waiting on you. In a sidebar row it is the only
+    grey mark: the Command Terminal's rest tone appears only while its activity
+    is unknown. The desktop draws it as a third count in each sidebar row, beside
+    the idle and working counts, at 16 (12 in a group row), and on a paused
+    card's footer at 12 in place of lucide's CirclePause.
+    - **The pick is C, `on-12`**: bars 2 wide and 8 tall, set 4 apart, at x 8
+      to 10 and 14 to 16, y 8 to 16. At 12px and dpr 1 every edge of the ring
+      and both bars falls on a whole pixel, so the bars draw as two 1px bars
+      with a 2px gap. The same holds at 16px on a 1.5x display and at 12px on
+      2x. The accepted cost: at 16px on 1x and 2x the bar edges are soft and
+      the sign sits a little loose.
+    - **Rejected:** A, the #1366 canvas as drawn (bars 2.2 wide, 2.4 apart),
+      because its 1.2px gap at 12 blurs the bars into one block, which fails
+      the footer. B, bars at the ring's own weight 2 apart, because at 12 its
+      edges sit half a pixel off and the 1px gap fills in. D, heavier bars on
+      multiples of 1.5, sharpest at 16 on 1x and 2x, because its bars soften
+      at 12, where the footer draws, and outweigh the ring's stroke.
+    - **This is not a re-litigation of d7 or the onGrid control.** Both used
+      nearly this geometry: d7 (2026-07-28) to mean "finished, something here
+      for you", which a pause sign cannot say, and the onGrid control
+      (2026-07-29) as the pause button, which rendered about 10% small. Here
+      the pause sign IS the meaning, and the button keeps r 10. Measured at
+      true size, every setting sits 0.5 to 0.6 from `control-pause-idle` by
+      ink distance, nearly all of it r 9 against r 10: at one scale they are
+      the same sign. Role and context separate them, a grey indicator beside a
+      count against a 20px target in a header.
+    - **The bars are interior,** so the lattice gate never reads them. Their
+      hinting is a review claim, measured on the page with `strokeCoverage()`.
+      They borrow no lucide proportion: CirclePause's bars sit at x 9 to 11 and
+      13 to 15, so no `THIRD-PARTY-NOTICES.md` entry.
+    - Signed off 2026-12-06 from `exploration/activity/paused.html`, both
+      decisions on the page's recommendation: C, and the manifest entry as
+      written (state `paused`, tone `rest`, silhouette `ring`, floor 12,
+      static). The settings and their dated reasons are in
+      `PAUSED_CANDIDATES`; the generator throws if the page's C row ever
+      differs from the shipped mark.
   - Corrected 2026-07-31. This read **18 x 14.4** from 2026-07-29 until the
     pixel-hinting round replaced that box; see the hinting bullet below for
     what moved it and what the move cost.

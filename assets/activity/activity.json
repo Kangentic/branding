@@ -89,6 +89,16 @@
       "reducedMotion": "static",
       "minPx": 12
     },
+    "agent-paused": {
+      "file": "agent-paused.svg",
+      "silhouette": "ring",
+      "state": "paused",
+      "role": "paused; the paused count",
+      "tone": "rest",
+      "motion": null,
+      "reducedMotion": "static",
+      "minPx": 12
+    },
     "terminal-idle": {
       "file": "terminal-idle.svg",
       "silhouette": "terminal",
