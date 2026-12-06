@@ -2575,8 +2575,9 @@ export const CONTROLS = [
 // size, and the button keeps r=10. What separates this mark from the control is
 // role and context: an indicator on the 18 keyline beside a count, still and
 // grey, never in a header, where the control is a 20px target at r=10. Measured
-// on paused.html at true size, every candidate sits 0.5 to 0.6 from the button
-// by inkDistance, but nearly all of that is r 9 against r 10 moving every
+// on paused.html at true size, every candidate sits 0.51 to 0.62 from the button
+// by inkDistance (on-12: 0.56 at 12px, 0.62 at 16px), but nearly all of that is
+// r 9 against r 10 moving every
 // outline pixel: at one scale they are the same sign.
 //
 // The bars are INTERIOR, so the ACTIVITY gate's lattice check never reads them;
