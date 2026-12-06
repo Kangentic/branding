@@ -139,11 +139,12 @@ Rules worth knowing before you build your own player:
 
 `assets/activity/` holds the agent, Command Terminal, workflow rail and
 pause/stop status marks this package owns for the desktop app, the mobile app
-and the website to render in-app. Fourteen marks over nine silhouettes (as
-`activity.json` counts them, the pause and stop rings separately), on one 24
-grid with an 18-unit layout slot and a 2px stroke. The slot fixes WIDTH; each
-form takes the height it needs, so the ring, the chip, the flag and the two
-workflow boxes fill 18x18, the envelope is 18x16,
+and the website to render in-app. Fifteen marks over nine silhouettes (as
+`activity.json` counts them, the pause and stop rings separately, and the
+paused ring with the working one), on one 24 grid with an 18-unit layout slot
+and a 2px stroke. The slot fixes WIDTH; each form takes the height it needs,
+so the ring, the chip, the flag and the two workflow boxes fill 18x18, the
+envelope is 18x16,
 the speech bubble is an 18x14 body with a tail that brings it to 18 tall, and
 the shield is 18x20, overshooting the slot by a unit at its peak and its point,
 with two opposite quarters solid.
@@ -154,6 +155,7 @@ agent-working           ring            working, spinning
 agent-question          speech bubble   has a question, static
 agent-approval          shield          needs your approval, static
 agent-stopped           flag            stopped, needs you, static
+agent-paused            ring + bars     paused; the paused count, static
 terminal-idle           prompt chip     needs you, static
 terminal-working        prompt chip     working, prompt blinking
 terminal-new            plus chip       the new-terminal action
@@ -180,6 +182,14 @@ between them, so each one has to hold at the 12px floor:
 
 A wait whose kind the agent does not report takes the bubble.
 
+`agent-paused` is the working ring, closed and still, with two bars inside.
+Draw it in your muted tone: its manifest `tone` is `rest`, because a paused
+agent is neither running nor waiting on you. It replaces a generic pause glyph
+on a paused card, and a surface that counts agents draws it as its own count
+(below). It is not the pause button. That is `control-pause-idle`, a 20px
+target on the wider control ring, and a paused count drawn with it would look
+pressable.
+
 The workflow pair is the rail's Workflows item, and it has three states but two
 files. Draw `workflow-idle` in your muted tone while nothing runs,
 `workflow-working` in your working tone while a workflow runs (the boxes hold
@@ -194,8 +204,11 @@ than showing one (a sidebar row, a monitor summary) keeps a single idle count
 drawn with `agent-idle`, covering all four kinds, beside the working count.
 Mail means "there is something for you", which is what that count says; the
 bubble, the shield and the flag are for surfaces that show one agent, where the
-kind is worth knowing. Until you adopt a mark, `agent-idle` still covers its
-state everywhere, exactly as it did before.
+kind is worth knowing. A paused agent is not waiting on you, so it never joins
+the idle count: where a surface counts paused agents, that is a third count
+drawn with `agent-paused`, after idle and working. Until you adopt the bubble,
+the shield or the flag, `agent-idle` still covers its state everywhere, exactly
+as it did before.
 
 Every mark is `currentColor`, so **you apply your own tokens**. Do not hardcode
 a hex: the three consumers deliberately differ (desktop `#34d399`/`#e3b341`,
@@ -230,6 +243,8 @@ Rules worth knowing:
   glyph with a tone and an animation class is where three renderings drift
   apart, which is the whole reason this set is owned here.
 - **Rest is the `-idle` geometry in a muted tone.** There is no `-rest` file.
+  `agent-paused` is also drawn muted, but it is a state of its own with its own
+  file, not an agent at rest.
 - **Two legibility floors: 12px for indicators, 16px for the controls**, whose
   centred glyph gets a fraction of an already small box. Below the floor, draw
   a dot instead of a mark.

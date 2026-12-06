@@ -31,10 +31,11 @@
 // a precedent in its kanban entry; the arc ratio has no entry of its own.
 //
 // The set SHIPS. Direction d1 was picked from exploration/activity/compare.html
-// and promoted, and fourteen marks live in assets/activity/ today (nine until
+// and promoted, and fifteen marks live in assets/activity/ today (nine until
 // agent-question and agent-approval joined on 2026-10-29, eleven until
 // agent-stopped joined on 2026-11-04, twelve until workflow-idle and
-// workflow-working joined on 2026-12-05). The `draft: true`
+// workflow-working joined on 2026-12-05, fourteen until agent-paused joined on
+// 2026-12-06). The `draft: true`
 // entries below are the directions and envelope boxes that LOST, kept with their
 // dated reasons rather than deleted, per .claude/rules/activity-icon-geometry.md,
 // so a later change re-argues them from the record instead of from scratch.
@@ -2542,6 +2543,119 @@ export const CONTROLS = [
   },
 ];
 
+// ---------------------------------------------------------------------------
+// agent-paused, for Kangentic #1366. SIGNED OFF 2026-12-06 in the Design column
+// (branding #27): on-12, and the manifest entry as paused.html drew it. SHIPS:
+// promoted into d1 the same day, so assets/activity/agent-paused.svg is
+// paused(PAUSED_DEFAULT). The other three settings keep their draft flags and
+// dated reasons below; nothing still carrying a flag reaches assets/.
+//
+// The desktop sidebar is adding a paused count to each project row, beside the
+// agent-idle and agent-working counts it already draws at 16 (12 in a group
+// row). The card's Paused footer draws lucide's CirclePause at 12 today, and
+// the #1366 canvas moves it to this mark too. So 12 is a size this mark draws
+// at, not only the floor it must survive.
+//
+// The drawing the #1366 canvas signed off is agent-working's ring, closed and
+// still, with two filled bars inside it. The ring is RING_R, so the ink height
+// is the working ring's exactly (20 units, 13.3px at 16) and the outline sits on
+// the indicator keyline at 3..21. Only the bars are open, and the brief asks for
+// them to be tuned by eye at 16 and 12. Each candidate below is one setting of
+// the bars, and nothing else changes.
+//
+// THE CONTROL QUESTION, recorded because the decision history raises it. The
+// proposed bars are almost exactly controlRing("pause", { onGrid: true }) above:
+// that scales the control's bars by 0.9 to 2.16 wide, 8.64 tall, 2.16 apart,
+// against the proposal's 2.2, 8.4 and 2.4. That geometry was ruled out twice:
+// as d7 on 2026-07-28 ("a pause ring reads as a control, never as an idle agent
+// with something waiting") and as the onGrid control on 2026-07-29 (the button
+// rendered about 10% small). Neither rejection covers this mark. d7 was asked to
+// mean "finished, something here for you", which a pause sign cannot say; here
+// the pause sign IS the meaning. The onGrid rejection was about the button's
+// size, and the button keeps r=10. What separates this mark from the control is
+// role and context: an indicator on the 18 keyline beside a count, still and
+// grey, never in a header, where the control is a 20px target at r=10. Measured
+// on paused.html at true size, every candidate sits 0.5 to 0.6 from the button
+// by inkDistance, but nearly all of that is r 9 against r 10 moving every
+// outline pixel: at one scale they are the same sign.
+//
+// The bars are INTERIOR, so the ACTIVITY gate's lattice check never reads them;
+// any hinting claim about them is a review claim, measured on the page with
+// strokeCoverage (a filled bar of width w centred on c scores exactly as a
+// stroke of width w on c). At dpr 1 a bar edge lands on a whole device pixel at
+// 12 only on an even unit, and at 16 only on a multiple of 1.5. Bars symmetric
+// about x 12 with every edge even need gap/2 even, so a gap of 4 is the only
+// usable one at 12.
+// ---------------------------------------------------------------------------
+
+// Each candidate's two bars: `w` wide, `h` tall, `gap` apart, centred on the
+// ring. Corners are fully round (rx = w / 2), as the control's bars are.
+export const PAUSED_BARS = {
+  "as-proposed": { w: 2.2, h: 8.4, gap: 2.4 },
+  "stroke-weight": { w: 2, h: 8, gap: 2 },
+  "on-12": { w: 2, h: 8, gap: 4 },
+  "on-16": { w: 3, h: 9, gap: 3 },
+};
+
+export const PAUSED_CANDIDATES = [
+  {
+    id: "as-proposed",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off. At 12px and dpr 1 its 1.2px gap blurs the two bars into one block, which fails the card's Paused footer",
+    idea: "the #1366 canvas, as drawn",
+    note: "the numbers the desktop canvas signed off: bars 2.2 wide and 8.4 tall, 2.4 apart (x 8.6 and 13.2, y 7.8). Slightly heavier than the ring's stroke, and close to the pause control scaled onto the indicator ring",
+    risk: "every bar edge is fractional, so at dpr 1 none lands on a pixel boundary at 12 or 16, and the gap is 1.2px at 12",
+  },
+  {
+    id: "stroke-weight",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off. At 12px and dpr 1 its edges sit half a pixel off and the 1px gap fills in, so the bars render as one solid block",
+    idea: "the bars weigh what the ring weighs",
+    note: "bars exactly the ring's stroke, 2 units, on whole units (x 9 to 11 and 13 to 15, y 8 to 16). The same spacing as lucide's CirclePause, so the pause sign reads the way people already know it, inside the indicator ring",
+    risk: "at 12 and dpr 1 its edges sit on odd units, half a pixel off, and the 2-unit gap is 1px",
+  },
+  {
+    id: "on-12",
+    // Signed off 2026-12-06 in the Design column (branding #27) on the page's
+    // recommendation, and promoted into d1 the same day as agent-paused.
+    // Deleting the draft flag was the promotion.
+    selected: "2026-12-06",
+    idea: "every bar edge on a whole pixel at 12",
+    note: "stroke-weight bars set 4 apart (x 8 to 10 and 14 to 16, y 8 to 16). At 12 and dpr 1 every edge of the ring and both bars is a whole pixel: 1px bars, a 2px gap. The same holds at 16 on a 1.5x display and at 12 on a 2x one",
+    risk: "the widest gap of the four, so at 16 and dpr 1 the bars sit apart and the sign is looser than a pause sign usually is",
+  },
+  {
+    id: "on-16",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off. The sharpest at 16 on 1x and 2x, but its bars soften at 12, where the footer draws, and they outweigh the ring's stroke",
+    idea: "every bar edge on a whole pixel at 16",
+    note: "heavier bars on multiples of 1.5 (x 7.5 to 10.5 and 13.5 to 16.5, y 7.5 to 16.5). At 16 and dpr 1 each bar is exactly 2px wide with a 2px gap, so the bars read as solid fills beside the ring's 1.3px stroke",
+    risk: "the heaviest interior, and off the lattice everywhere else: at 12 and dpr 1 every bar edge lands a quarter pixel off, and at 16 on a 1.5x display half a pixel off",
+  },
+];
+
+// The shipped setting. agent-paused in d1 is paused() with no argument, so this
+// is the one place the pick is named.
+export const PAUSED_DEFAULT = "on-12";
+
+/** The two bars of a paused candidate, as solid rects. */
+export const pausedBars = (id = PAUSED_DEFAULT) => {
+  const b = PAUSED_BARS[id];
+  if (!b) throw new Error(`no paused candidate "${id}"`);
+  const y = CX - b.h / 2;
+  return solidRect(CX - b.gap / 2 - b.w, y, b.w, b.h, b.w / 2) + solidRect(CX + b.gap / 2, y, b.w, b.h, b.w / 2);
+};
+
+/**
+ * One paused candidate as { outline, interior }. Static, so no perimeter, and
+ * the ring drops pathLength because nothing dashes it.
+ */
+export const paused = (id = PAUSED_DEFAULT) => ({
+  outline: circle(CX, CX, RING_R).replace(` pathLength="${PATH_LENGTH}"`, ""),
+  interior: pausedBars(id),
+  perimeter: null,
+});
+
 export const diamond = () => ({
   outline: polygon(DIAMOND_PTS),
   interior: "",
@@ -2645,6 +2759,17 @@ export const DIRECTIONS = [
       // the bubble and the shield, an agent held on a person, and the consumers
       // read `file`, `reducedMotion` and `minPx`, not this field.
       { id: "agent-stopped", role: "stopped, needs you", silhouette: "flag", state: "waiting", tone: "attention", ...stopped(), motion: null, rest: REST_STATIC },
+      // Added 2026-12-06 (Kangentic #1366): the agent is paused. agent-working's
+      // ring, closed and still, with two bars inside (PAUSED_DEFAULT, on-12). The
+      // first agent mark whose tone is `rest` (workflow-idle is the only other
+      // mark with that default): a paused agent is neither running nor waiting
+      // on you. A
+      // surface that counts agents draws it as a THIRD count beside idle and
+      // working, never folded into the envelope's idle count, and a paused card's
+      // footer draws it in place of lucide's CirclePause. It is not the pause
+      // button, which stays control-pause-* at r 10. Signed off from
+      // exploration/activity/paused.html; the record is at PAUSED_BARS above.
+      { id: "agent-paused", role: "paused; the paused count", silhouette: "ring", state: "paused", tone: "rest", ...paused(), motion: null, rest: REST_STATIC },
       // Everything else is one silhouette in two states, named explicitly rather
       // than left for a consumer to compose out of a tone and an animation
       // class. Composition is where three surfaces drift apart.
@@ -2998,6 +3123,22 @@ export const fileFor = (mark) => `${mark.id}.svg`;
  * motion vanishes. The lib owns the geometry, so it hands every runtime the
  * number it can actually use.
  */
+/**
+ * One mark's entry in activity.json. Exported so a review page can print the
+ * exact entry a candidate WOULD ship with, before it is in d1.
+ */
+export const manifestEntry = (m) => ({
+  file: fileFor(m),
+  silhouette: m.silhouette,
+  state: m.state,
+  role: m.role,
+  tone: m.tone,
+  motion: m.motion,
+  ...(m.dash ? { dash: m.dash, dashUserUnits: dashInUserUnits(m) } : {}),
+  reducedMotion: m.rest,
+  minPx: m.id.startsWith("control-") ? CONTROL_FLOOR_PX : LEGIBILITY_FLOOR_PX,
+});
+
 export function manifest() {
   const marks = {};
   // DERIVED, never a literal. This read "march" while three of the four working
@@ -3019,19 +3160,7 @@ export function manifest() {
   const ranked = Object.keys(tally).sort((a, b) => tally[b] - tally[a] || a.localeCompare(b));
   const tied = ranked.length > 1 && tally[ranked[0]] === tally[ranked[1]];
   const dominant = tied ? null : (ranked[0] ?? null);
-  for (const m of shippedSet().marks) {
-    marks[m.id] = {
-      file: fileFor(m),
-      silhouette: m.silhouette,
-      state: m.state,
-      role: m.role,
-      tone: m.tone,
-      motion: m.motion,
-      ...(m.dash ? { dash: m.dash, dashUserUnits: dashInUserUnits(m) } : {}),
-      reducedMotion: m.rest,
-      minPx: m.id.startsWith("control-") ? CONTROL_FLOOR_PX : LEGIBILITY_FLOOR_PX,
-    };
-  }
+  for (const m of shippedSet().marks) marks[m.id] = manifestEntry(m);
   return {
     $comment: "generated by scripts/gen-activity.mjs - do not hand-edit",
     grid: { viewBox: `0 0 ${VIEW} ${VIEW}`, inkBox: INK_BOX, strokeWidth: STROKE, pathLength: PATH_LENGTH },
