@@ -84,6 +84,27 @@ these paths. Feather ships a `folder` and a `command`, so those two may be
 Feather-derived under MIT; that was not verified when this entry was written
 (2026-12-05). Feather has no counterpart by name for the other four.
 
+**Where, sixth:** `scripts/lib/ui-glyphs.mjs`, the app marks (`assets/ui/app-desktop.svg`,
+`app-mobile.svg` and `app-website.svg`, and their lockups
+`resources/web/app-*.svg` and `app-*-64.png`), added 2026-12-06.
+
+**What was used:** lucide's `monitor`, `smartphone` and `globe` as the nearest
+references for three common forms, read from lucide-react 1.88.0 on 2026-12-06.
+Two follow them closely enough to say so. The phone has `smartphone`'s width
+(12 units), on an 18-unit height where lucide's is 20. The globe has `globe`'s
+construction: an outline, an equator, and one meridian lens of two circular
+arcs, bulged 5 on a radius of 9 where lucide's is 4 on 10. The monitor is
+farther off: an 18 x 10 screen where lucide's is 20 x 14, and a neck and base
+drawn as relay #30's canvas drew them.
+
+**How it was used:** the same way as the shield and the workflow pair above. The
+shapes are rebuilt from named constants (`MONITOR`, `PHONE_BODY_12`,
+`PHONE_HOME_BAR`, `GLOBE`, `GLOBE_BULGE_WIDE`) in this set's own rects, lines
+and arcs. No lucide path string or file is copied or distributed. Feather also
+ships a `monitor`, a `smartphone` and a `globe`, so lucide's may be
+Feather-derived under MIT. That was not verified when this entry was written
+(2026-12-06), and it would matter only if path data were vendored.
+
 lucide carries two licences: ISC for the project, and MIT for the icons it
 inherited from Feather. `square-kanban` is NOT one of the Feather-derived
 icons, so only the ISC notice applies to the first entry. Reproduced in full:

@@ -277,6 +277,16 @@ Key mechanics:
   side-by-side. Wider-gap-only v1/v2 and the shorter-column v3
   superseded. Scope deliberately mono-pair-only: amber-on-rust masks
   the smudge on colored surfaces and shipped icons stay byte-identical.
+- The app marks' disc lockups (`resources/web/app-*`, signed off
+  2026-12-06, branding #26) are NOT brandmarks and are not a third tier.
+  They put a ui glyph (a monitor, a phone, a globe) in cream on the rust
+  disc so Umami can show an app's icon beside other sites' favicons, but
+  they carry no K and no F4k, so neither the two-tier rule nor `TIERING`
+  governs them, and a review should not flag them as card-K on a
+  downscaled surface. Their geometry and decision history live in
+  `lib/ui-glyphs.mjs` and `ui-glyph-geometry.md`, not here. The glyph
+  knocked out of the disc (this mark's own move) was rejected for them:
+  it takes the ground behind it and goes dark on Umami's dark theme.
 
 ## Where everything lives
 

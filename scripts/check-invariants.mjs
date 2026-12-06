@@ -12,7 +12,8 @@
 // palette membership, sprite constraints, mark tiering (no card-K on a downscaled
 // master), frozen-K / single-source geometry, banned colors, the theme-safe mono
 // pair, the shared animation contract (motion budget, compositing safety,
-// packaging), the activity status set, the ui navigation set, the demo pointer
+// packaging), the activity status set, the ui set (navigation and app marks,
+// the app lockups and the keyline), the demo pointer
 // (its dot, ring and click manifest), the priority meter (its reference meters
 // and its rules, pixel snap and worked tables), the store art (exact slot sizes,
 // no alpha, the lockup inside its safe areas), the board's outcome lines (every
@@ -37,7 +38,7 @@ import { fileURLToPath } from "node:url";
 // contract can be asserted behaviorally instead of by grepping for a name.
 // lib/mark.mjs is pure declarations and pure functions - importing it has no
 // side effects and pulls in no third-party dependency.
-import { f4kParts, f4kAlphaParts } from "./lib/mark.mjs";
+import { CREAM, RUST, f4kParts, f4kAlphaParts } from "./lib/mark.mjs";
 // Same contract: pure declarations and pure functions, no side effects. The
 // promoted-direction guard is a FUNCTION in that lib rather than a module-scope
 // throw, precisely so importing it here cannot crash the gate.
@@ -56,9 +57,13 @@ import {
 // restating it, which is why there is no second set of grid constants here.
 import {
   GLYPHS as U_GLYPHS,
+  LOCKUP_RASTER_SIZES as U_LOCKUP_RASTER_SIZES,
   TAB_SIZES as U_TAB_SIZES,
+  appLockupSvg as uAppLockupSvg,
   fileFor as uFileFor,
   glyphSvg as uGlyphSvg,
+  lockupFileFor as uLockupFileFor,
+  lockupRasterFileFor as uLockupRasterFileFor,
   manifest as uManifest,
   rasterFileFor as uRasterFileFor,
 } from "./lib/ui-glyphs.mjs";
@@ -135,6 +140,15 @@ const uiSvgs = () => {
   return readdirSync(dir).filter((f) => f.endsWith(".svg")).map((f) => `assets/ui/${f}`);
 };
 
+// The app marks' disc lockups (ui-glyph-geometry), the one ui-set file kind
+// that carries explicit color. Globbed on their app- prefix so a stale lockup
+// cannot sit beside resources/web/'s other files unseen by PALETTE and BANNED.
+const uiLockupFiles = () => {
+  const dir = join(ROOT, "resources", "web");
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.startsWith("app-")).map((f) => `resources/web/${f}`);
+};
+
 // Globbed for the same reason the three lists above are.
 const pointerSvgs = () => {
   const dir = join(ROOT, "assets", "pointer");
@@ -163,6 +177,7 @@ const SHIPPED_SVG = [
   ...spriteSvgs(),
   ...activitySvgs(),
   ...uiSvgs(),
+  ...uiLockupFiles().filter((p) => p.endsWith(".svg")),
   ...pointerSvgs(),
   ...prioritySvgs(),
   "resources/web/brandmark.svg",
@@ -270,7 +285,9 @@ checks.TIERING = () => {
   // carry no brandmark at all, so there is no tier to pick, and they are written
   // by gen-ui.mjs rather than this file - the grep below only reads gen-icons.
   // Their own contract (alpha-only, byte-equal to lib/ui-glyphs.mjs) is enforced
-  // by the UI check and by gen-ui.mjs's assertion, not here.
+  // by the UI check and by gen-ui.mjs's assertion, not here. The same goes for
+  // resources/web/app-*, the app marks' disc lockups: a rust disc, but no K and
+  // no F4k, so not a brandmark and nothing to tier.
   const masters = [
     "apple-touch-icon.png",
     "icon-192.png",
@@ -760,11 +777,17 @@ checks.ACTIVITY = () => {
 };
 
 // 9. The ui glyph set (ui-glyph-geometry). The same behavioural shape as
-//    ACTIVITY, plus one assertion that set does not need: the iOS tab rasters
-//    must EXIST. They are the only thing this repo ships that a consumer cannot
-//    regenerate from the vector, and their alpha-only contract is asserted at
-//    generation time in gen-ui.mjs (it needs sharp; this file stays sync and
-//    dependency-free).
+//    ACTIVITY, plus what that set does not need: the iOS tab rasters (tab glyphs
+//    only) and the app marks' lockups under resources/web/ must EXIST, the
+//    lockups byte-equal to the lib and in RUST and CREAM only. The rasters are
+//    the only thing this repo ships that a consumer cannot regenerate from the
+//    vector, and their paint (alpha-only white for a tab, RUST and CREAM for a
+//    lockup) is asserted at generation time in gen-ui.mjs (it needs sharp; this
+//    file stays sync and dependency-free).
+//    And the keyline (decision 6A, branding #26): every glyph's longer side
+//    spans the indicator keyline and its shorter side is centred on it, with
+//    every outline extremum on the integer lattice. Byte equality cannot see a
+//    geometry change that was REGENERATED; this can.
 checks.UI = () => {
   const jsonPath = "assets/ui/ui.json";
   const svgs = uiSvgs();
@@ -785,6 +808,8 @@ checks.UI = () => {
 
   // Behavioural: bytes must equal the builder output, glyph for glyph.
   const expected = new Set();
+  const expectedTabs = new Set();
+  const expectedLockups = new Set();
   for (const g of U_GLYPHS) {
     const p = `assets/ui/${uFileFor(g)}`;
     expected.add(uFileFor(g));
@@ -797,14 +822,70 @@ checks.UI = () => {
     }
     // The rasters iOS needs. A missing one is a broken tab bar in a shipped
     // build, and nothing else in this repo would notice.
-    for (const size of U_TAB_SIZES) {
-      const r = `resources/mobile/${uRasterFileFor(g, size)}`;
-      if (!has(r)) findings.push(`${r}: missing (declared by lib/ui-glyphs.mjs, run npm run gen:ui)`);
+    if (g.tab) {
+      for (const size of U_TAB_SIZES) {
+        const r = `resources/mobile/${uRasterFileFor(g, size)}`;
+        expectedTabs.add(r);
+        if (!has(r)) findings.push(`${r}: missing (declared by lib/ui-glyphs.mjs, run npm run gen:ui)`);
+      }
     }
+    // The app marks' lockups: what Umami's FAVICON_URL is served. Byte equality
+    // for the SVG; the PNGs' paint is gen-ui.mjs's assertLockupRaster.
+    if (g.kind === "app") {
+      const l = `resources/web/${uLockupFileFor(g)}`;
+      expectedLockups.add(l);
+      if (!has(l)) findings.push(`${l}: missing (declared by lib/ui-glyphs.mjs, run npm run gen:ui)`);
+      else {
+        const src = load(l);
+        if (src !== uAppLockupSvg(g) + "\n") findings.push(`${l}: drifts from lib/ui-glyphs.mjs output (regenerate, never hand-edit)`);
+        if (/currentColor/.test(src)) findings.push(`${l}: carries currentColor (a lockup is an <img>, and an <img> resolves no cascade)`);
+        const used = [...new Set(hexes(src))].sort().join(",");
+        const want = [RUST, CREAM].map((h) => h.slice(1).toLowerCase()).sort().join(",");
+        if (used !== want) findings.push(`${l}: paints #${used.split(",").join(" #")}, a lockup paints exactly RUST ${RUST} and CREAM ${CREAM}`);
+      }
+      for (const size of U_LOCKUP_RASTER_SIZES) {
+        const r = `resources/web/${uLockupRasterFileFor(g, size)}`;
+        expectedLockups.add(r);
+        if (!has(r)) findings.push(`${r}: missing (declared by lib/ui-glyphs.mjs, run npm run gen:ui)`);
+      }
+    }
+
+    // The keyline (6A): the LONGER side of the union of every element's outline
+    // spans the indicator keyline, the shorter side is centred on it, and every
+    // extremum is an integer. Read from the SHIPPED file, so it measures what a
+    // consumer renders. The span is activity's written-out one, never derived
+    // from a ui-glyphs constant (activity-icon-geometry: a derived keyline
+    // compares a value to itself).
+    // EVERY element inside the root is taken, not a list of known shapes: a
+    // <line> or an <ellipse> that a shape list skipped would leave the glyph
+    // measured on its other elements and passed. outlineBounds returns null for
+    // any tag it cannot bound, which is reported below.
+    const [k0, k1] = aKeylineFor({ id: g.id }).span;
+    const els = load(p).match(/<(?!\/|svg\b)[a-zA-Z]+\b[^>]*>/g) ?? [];
+    const bounds = els.map(outlineBounds);
+    if (!els.length || bounds.some((b) => !b)) {
+      findings.push(`${p}: an element's outline is not recognised, keyline unverifiable`);
+      continue;
+    }
+    const span = (axis) => [Math.min(...bounds.map((b) => b[axis][0])), Math.max(...bounds.map((b) => b[axis][1]))];
+    const [x, y] = [span("x"), span("y")];
+    const len = (s) => s[1] - s[0];
+    const [longer, shorter] = len(x) >= len(y) ? [x, y] : [y, x];
+    const box = `x ${x[0]}..${x[1]} y ${y[0]}..${y[1]}`;
+    if (longer[0] !== k0 || longer[1] !== k1) findings.push(`${p}: outline ${box}, its longer side is off the keyline ${k0}..${k1}`);
+    if (shorter[0] + shorter[1] !== k0 + k1) findings.push(`${p}: outline ${box}, its shorter side is not centred on ${(k0 + k1) / 2}`);
+    const off = bounds.flatMap((b) => [...b.x, ...b.y]).filter((v) => Math.abs(v - Math.round(v)) > 1e-6);
+    if (off.length) findings.push(`${p}: outline extrema off the integer pixel lattice (${[...new Set(off)].join(", ")})`);
   }
   for (const f of svgs.map((p) => basename(p))) {
     if (!expected.has(f)) findings.push(`assets/ui/${f}: not declared by lib/ui-glyphs.mjs (stale file)`);
   }
+  // Nothing undeclared beside them: a tab raster for a glyph that is not a tab
+  // glyph, or a lockup for a retired app, would ship unclaimed.
+  const mob = join(ROOT, "resources", "mobile");
+  const tabFiles = existsSync(mob) ? readdirSync(mob).filter((f) => /-tab-\d+\.png$/.test(f)).map((f) => `resources/mobile/${f}`) : [];
+  for (const r of tabFiles) if (!expectedTabs.has(r)) findings.push(`${r}: not declared by lib/ui-glyphs.mjs (stale file)`);
+  for (const l of uiLockupFiles()) if (!expectedLockups.has(l)) findings.push(`${l}: not declared by lib/ui-glyphs.mjs (stale file)`);
 
   if (load(jsonPath) !== JSON.stringify(uManifest(), null, 2) + "\n") {
     findings.push(`${jsonPath}: drifts from lib/ui-glyphs.mjs output (regenerate, never hand-edit)`);
@@ -816,7 +897,11 @@ checks.UI = () => {
   // already covers any change to them), and they are generic enough that an
   // unrelated future tab strip declaring `const TAB_SIZES` would fail here
   // naming a lib it never touched.
-  const GEO = ["FRAME_R", "LANE_TOP", "LANE_X", "LANE_END", "FRAME_R_ALTERNATES"];
+  const GEO = [
+    "FRAME_R", "LANE_TOP", "LANE_X", "LANE_END", "FRAME_R_ALTERNATES",
+    "MONITOR", "PHONE_BODY_12", "PHONE_HOME_BAR", "PHONE_DETAIL_INSET", "GLOBE", "GLOBE_BULGE_WIDE", "APP_PICKS",
+    "LOCKUP_VIEW", "LOCKUP_SCALE", "LOCKUP_FILL",
+  ];
   const owners = scriptFiles().filter(
     (f) => rel(f) !== "scripts/lib/ui-glyphs.mjs" && rel(f) !== "scripts/check-invariants.mjs",
   );

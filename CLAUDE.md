@@ -29,8 +29,11 @@ scripts/lib/activity.mjs  THE activity icon geometry: one 18-unit layout slot on
                           strokeCoverage(), the pixel-hinting scorer every
                           lattice claim is measured with. No glyph comes from an
                           icon library.
-scripts/lib/ui-glyphs.mjs THE ui glyph geometry: the NAVIGATION marks (the
-                          kanban board glyph today). Imports the activity set's
+scripts/lib/ui-glyphs.mjs THE ui glyph geometry: the NAVIGATION mark (the
+                          kanban board glyph) and the APP marks (app-desktop,
+                          app-mobile, app-website) with their rust-disc
+                          lockup, APP_PICKS and every rejected candidate with
+                          its dated reason. Imports the activity set's
                           24 grid / 18-unit slot / stroke 2 rather than
                           restating it; no state, no motion. Proportions may
                           follow an icon library, path data is never copied -
@@ -62,8 +65,10 @@ scripts/gen-activity.mjs  Activity marks -> assets/activity/ + the candidate
                           isolation + pixel-truth sheets ->
                           exploration/activity/ (npm run gen:activity)
 scripts/gen-ui.mjs        UI glyphs -> assets/ui/ + the iOS tab rasters ->
-                          resources/mobile/ + review sheets ->
-                          exploration/ui/ (npm run gen:ui)
+                          resources/mobile/ + the app lockups ->
+                          resources/web/app-* + review sheets ->
+                          exploration/ui/ (npm run gen:ui; --review writes
+                          only the app marks' page, via review-ui-apps.mjs)
 scripts/gen-pointer.mjs   The pointer -> assets/pointer/ + review sheets ->
                           exploration/pointer/ (npm run gen:pointer)
 scripts/gen-priority.mjs  The priority meter -> assets/priority/ + the review
@@ -90,7 +95,8 @@ assets/                   Canonical vectors: brandmark{,-small,-filled,-mono,
                           each surface) +
                           ui/*.svg + ui.json (the navigation glyphs: kanban.svg
                           is the Board mark for the mobile tab, the desktop app
-                          and the website) + pointer/pointer{,-ring}.svg +
+                          and the website; app-{desktop,mobile,website}.svg
+                          name the three apps) + pointer/pointer{,-ring}.svg +
                           pointer.json (the demo pointer's dot, its ring and
                           its click; currentColor, tinted cream or ink) +
                           priority/meter-{0..4}.svg + meter.json (the priority
@@ -101,7 +107,9 @@ resources/                Production rasters consumers ship: web/, desktop/,
                           Android 13+ themed layers, notification icon, splash,
                           store art: the Play feature graphic and the App
                           Store header + search images; kanban-tab-{25,50,75}.png
-                          for the iOS tab bar), social/og-image.png (see README)
+                          for the iOS tab bar), web/app-*.svg + app-*-64.png
+                          (the app marks on the rust disc, for Umami's
+                          FAVICON_URL), social/og-image.png (see README)
 archive/v1/               The blue-K brand, frozen verbatim. Never touch.
 archive/mascot-explorations/  Every creature round, superseded mascot-icon
                           sets, and legacy logo candidates. Never touch.
@@ -148,7 +156,7 @@ npm run gen:icons    # production icon tree -> resources/ (web, desktop, mobile)
 npm run gen:sprites  # mascot -> assets/mascot/ + exploration/mascot/
 npm run gen:og       # social image -> resources/social/og-image.png
 npm run gen:activity # activity marks -> assets/activity/ + review sheet
-npm run gen:ui       # ui glyphs -> assets/ui/ + iOS tab rasters + review sheets
+npm run gen:ui       # ui glyphs -> assets/ui/ + iOS tab rasters + app lockups + review sheets
 npm run gen:pointer  # demo pointer -> assets/pointer/ + review sheets
 npm run gen:priority # priority meter -> assets/priority/ + review page
 npm run gen:review   # in-situ header mocks -> exploration/review/ (light + dark)
@@ -195,7 +203,7 @@ matching file enters context. Each rule names its enforcement.
 **Path-scoped rules (load with their subsystem):**
 - `mark-geometry-single-source.md` - all mark geometry lives only in `scripts/lib/mark.mjs`; tier by displayed context (card-K in size-specific container entries >=128, F4k in every OS-downscaled master) (`scripts/**`).
 - `activity-icon-geometry.md` - the activity set's geometry lives only in `scripts/lib/activity.mjs`; one 18-unit layout SLOT on a 24 grid with each form sized optically inside it (geometric parity is not optical parity), stroke 2, currentColor only, every outline extremum on the integer pixel lattice, motion ships as data plus CSS, and every candidate is reviewed alone as well as in adjacency (`scripts/**`, `assets/activity/**`).
-- `ui-glyph-geometry.md` - the ui navigation set's geometry lives only in `scripts/lib/ui-glyphs.mjs`; it imports the activity grid rather than restating it, carries no state or motion, and its iOS tab rasters must be alpha-only template images (`scripts/**`, `assets/ui/**`).
+- `ui-glyph-geometry.md` - the ui navigation and app marks' geometry lives only in `scripts/lib/ui-glyphs.mjs`; it imports the activity grid rather than restating it, holds each form's longer side to the 3..21 keyline with the shorter side centred, carries no state or motion, its iOS tab rasters (kanban only) must be alpha-only template images, its app lockups in `resources/web/app-*` paint exactly RUST and CREAM and are not brandmarks, and it records the app marks' decision history (`scripts/**`, `assets/ui/**`, `resources/web/app-*`).
 - `pointer-geometry.md` - the demo pointer's drawing and click live only in `scripts/lib/pointer.mjs`; page pixels a scaled frame divides by its host's scale, `currentColor` only, no aura, the click ships as data with no CSS, and every number traces to app #1096's signed-off canvas (`scripts/**`, `assets/pointer/**`).
 - `priority-meter-geometry.md` - the priority meter's numbers and rules live only in `scripts/lib/priority.mjs`; a rule, not a fixed glyph, for any scale up to 7 levels, layout px snapped to whole device px (round half up), `currentColor` in the level's own color, rects only, and the decision history of kangentic #1160's look and branding #24's contract sign-off (`scripts/**`, `assets/priority/**`).
 - `pixel-art-conventions.md` - sprites are ASCII maps -> `lib/sprite.mjs` rect grids: crispEdges, <=4 palette colors, integer scale only, one canonical map (`scripts/**`).
