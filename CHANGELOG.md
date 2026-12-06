@@ -2,6 +2,22 @@
 
 <!-- releases -->
 
+## [v2.17.0] - 2026-12-06
+
+### Features
+- Ship the Desktop, Mobile and Website app marks (9e60084): a monitor, a phone
+  and a globe, for any surface that names one of the three apps. Signed off
+  2026-12-06.
+  - `assets/ui/app-{desktop,mobile,website}.svg`: bare `currentColor` glyphs,
+    for surfaces that tint them.
+  - `resources/web/app-{desktop,mobile,website}.svg` and `-64.png`: cream on the
+    rust disc, for `<img>` surfaces such as Umami's `FAVICON_URL`. Never tinted.
+  - Floor 16px, the smallest size reviewed. At 16px on a 1x screen the phone's
+    walls are soft; they are sharp at 2x.
+  - `ui.json` gains three entries with `kind: "app"` and a `lockup` block. Only
+    `kanban` has `rasters`, so check for each key. `kanban`'s own entry,
+    `kanban.svg` and the iOS tab rasters are unchanged.
+
 ## [v2.16.0] - 2026-12-05
 
 ### Features
