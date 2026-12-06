@@ -139,8 +139,9 @@ is owned here to prevent.
       for you", which a pause sign cannot say, and the onGrid control
       (2026-07-29) as the pause button, which rendered about 10% small. Here
       the pause sign IS the meaning, and the button keeps r 10. Measured at
-      true size, every setting sits 0.5 to 0.6 from `control-pause-idle` by
-      ink distance, nearly all of it r 9 against r 10: at one scale they are
+      true size, every setting sits 0.51 to 0.62 from `control-pause-idle` by
+      ink distance (C: 0.56 at 12px, 0.62 at 16px), nearly all of it r 9
+      against r 10: at one scale they are
       the same sign. Role and context separate them, a grey indicator beside a
       count against a 20px target in a header.
     - **The bars are interior,** so the lattice gate never reads them. Their
@@ -271,7 +272,8 @@ is owned here to prevent.
   are two files; a consumer picks one. It must never assemble a state out of a
   base glyph plus a tone plus an animation class, because that assembly step is
   where three renderings drift apart. Rest is the `-idle` geometry in a muted
-  tone, which is why there is no `-rest` mark.
+  tone, which is why there is no `-rest` mark. `agent-paused` is drawn muted
+  too, but it is a state of its own with its own file, not an agent at rest.
 - **Motion ships as data plus CSS and is never re-authored in a consumer.**
   `activity.css` carries the keyframes and durations; `activity.json` carries
   the same contract as framework-agnostic data for runtimes with no CSS. A
