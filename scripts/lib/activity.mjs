@@ -2544,17 +2544,27 @@ export const CONTROLS = [
 ];
 
 // ---------------------------------------------------------------------------
-// agent-paused, for Kangentic #1366. SIGNED OFF 2026-12-06 in the Design column
-// (branding #27): on-12, and the manifest entry as paused.html drew it. SHIPS:
-// promoted into d1 the same day, so assets/activity/agent-paused.svg is
-// paused(PAUSED_DEFAULT). The other three settings keep their draft flags and
-// dated reasons below; nothing still carrying a flag reaches assets/.
+// agent-paused, for Kangentic #1366. Two rounds, both signed off 2026-12-06.
+// Round 1 (branding #27, paused.html) picked on-12, which shipped in 2.18.0.
+// Round 2 (branding #28, paused-16.html, below PAUSED_CANDIDATES) superseded it
+// with on-16 for the 16px the mark now draws at. SHIPS: assets/activity/
+// agent-paused.svg is paused(PAUSED_DEFAULT), which names on-16. Every other
+// setting keeps a draft flag and a dated reason; nothing still carrying a flag
+// reaches assets/.
 //
 // The desktop sidebar is adding a paused count to each project row, beside the
 // agent-idle and agent-working counts it already draws at 16 (12 in a group
 // row). The card's Paused footer draws lucide's CirclePause at 12 today, and
 // the #1366 canvas moves it to this mark too. So 12 is a size this mark draws
 // at, not only the floor it must survive.
+//
+// Corrected 2026-12-06, round 2. The paragraph above is round 1's premise as it
+// stood, and two of its sizes did not hold. The #1366 branch draws the paused
+// count at 16 in the project row only (SidebarPausedCount, rendered by
+// ProjectListItem; there is no group-row paused count), and it moved the card
+// footer from 12 to 16 because on-12's bars "were hard to make out at the 12 of
+// the footer's other icons" (task-card-view.tsx:488). So 16 is the size this
+// mark draws at, and 12 is only the manifest floor.
 //
 // The drawing the #1366 canvas signed off is agent-working's ring, closed and
 // still, with two filled bars inside it. The ring is RING_R, so the ink height
@@ -2590,12 +2600,17 @@ export const CONTROLS = [
 // ---------------------------------------------------------------------------
 
 // Each candidate's two bars: `w` wide, `h` tall, `gap` apart, centred on the
-// ring. Corners are fully round (rx = w / 2), as the control's bars are.
+// ring. Corners are fully round (rx = w / 2), as the control's bars are, unless
+// an entry names its own `rx` (round 2's square-cornered setting does).
 export const PAUSED_BARS = {
   "as-proposed": { w: 2.2, h: 8.4, gap: 2.4 },
   "stroke-weight": { w: 2, h: 8, gap: 2 },
   "on-12": { w: 2, h: 8, gap: 4 },
   "on-16": { w: 3, h: 9, gap: 3 },
+  // Round 2 (branding #28), below.
+  "on-16-light": { w: 1.5, h: 9, gap: 3 },
+  "on-16-square": { w: 3, h: 9, gap: 3, rx: 0 },
+  "on-3": { w: 3, h: 12, gap: 6 },
 };
 
 export const PAUSED_CANDIDATES = [
@@ -2621,6 +2636,8 @@ export const PAUSED_CANDIDATES = [
     // recommendation, and promoted into d1 the same day as agent-paused.
     // Deleting the draft flag was the promotion.
     selected: "2026-12-06",
+    // Round 1's pick stays recorded as round 1's pick; round 2 replaced it.
+    superseded: "2026-12-06 (branding #28): shipped in 2.18.0 only. At 16 on 1x, the size both #1366 surfaces draw it at, each bar paints as two columns at about two-thirds grey. Replaced by on-16; see PAUSED_16_CANDIDATES",
     idea: "every bar edge on a whole pixel at 12",
     note: "stroke-weight bars set 4 apart (x 8 to 10 and 14 to 16, y 8 to 16). At 12 and dpr 1 every edge of the ring and both bars is a whole pixel: 1px bars, a 2px gap. The same holds at 16 on a 1.5x display and at 12 on a 2x one",
     risk: "the widest gap of the four, so at 16 and dpr 1 the bars sit apart and the sign is looser than a pause sign usually is",
@@ -2629,22 +2646,112 @@ export const PAUSED_CANDIDATES = [
     id: "on-16",
     draft: true,
     retired: "2026-12-06: not chosen at sign-off. The sharpest at 16 on 1x and 2x, but its bars soften at 12, where the footer draws, and they outweigh the ring's stroke",
+    // The draft flag stays: this array is round 1's record, and its page draws
+    // what round 1 decided. The setting itself ships through round 2.
+    reopened: "2026-12-06 (branding #28): the first reason no longer holds. The #1366 branch draws the footer at 16, not 12, and nothing draws this mark at 12. The second reason stands as the accepted cost. Picked in round 2 and shipped as PAUSED_DEFAULT",
     idea: "every bar edge on a whole pixel at 16",
     note: "heavier bars on multiples of 1.5 (x 7.5 to 10.5 and 13.5 to 16.5, y 7.5 to 16.5). At 16 and dpr 1 each bar is exactly 2px wide with a 2px gap, so the bars read as solid fills beside the ring's 1.3px stroke",
     risk: "the heaviest interior, and off the lattice everywhere else: at 12 and dpr 1 every bar edge lands a quarter pixel off, and at 16 on a 1.5x display half a pixel off",
   },
 ];
 
+// ROUND 2, branding #28. SIGNED OFF 2026-12-06 in the Design column from
+// exploration/activity/paused-16.html (https://claude.ai/artifact/5VewkfM6tQGLMjumzv6bSs),
+// every decision on the page's recommendation: 1A on-16, 2 round corners, 3 the
+// pause button left as it is, 4 the manifest entry unchanged, 5 the ring stays
+// r 9. SHIPS: on-16 is PAUSED_DEFAULT. on-12, the "before" row, shipped in
+// 2.18.0 only.
+//
+// Decision 5 came up in review: the paused ring felt smaller than the green
+// working ring beside it. They are the same circle, 13.3px of ink at 16; what
+// reads smaller is the tone (grey against bright green) and the bars filling the
+// centre. r 10 is control-pause-idle's ring and fails the indicator keyline 3..21,
+// and r 9.5 puts the outline off the integer lattice, so neither was drawn.
+//
+// The blur was the geometry, not the integration: checked on the running #1366
+// preview the same day at dpr 1, ActivityMark inlines the shipped bytes at 16 in
+// zinc-400, and an 8x crop of its sidebar matches the page's on-12 row.
+//
+// A MEASUREMENT CORRECTION, against the brief. It said the envelope, ring and
+// terminal strokes land on whole pixels at 16 and the bars do not. Every 2-unit
+// stroke is 1.33px at 16, so none of them does: the ring's side edges score the
+// same softness as on-12's bars (0.67). What on-16 changes is COVERAGE. A 1.33px
+// bar spreads over two columns at about two-thirds strength; a 2px bar fills two
+// columns fully.
+//
+// THE NEW INFORMATION that reopens on-16. Round 1 rejected it because "its bars
+// soften at 12, where the footer draws". That premise no longer holds: the #1366
+// worktree (in flight, not yet on kangentic's main) draws the card's Paused
+// footer at 16 (task-card-view.tsx:488, "its bars were hard to make out at the
+// 12 of the footer's other icons"), and the sidebar count at 16
+// (SidebarPausedCount.tsx:65). Nothing in that worktree draws agent-paused at
+// 12; ActivityReasonTooltip draws other agent marks there, so 12 stays the
+// manifest floor the mark must survive, not a size it shows at. The owner then
+// saw C blur at 16 in use, at dpr 1, which is what round 1 accepted as its cost.
+// on-16's second reason, "they outweigh the ring's stroke", still stands and is
+// what on-16-light answers.
+//
+// At 16 and dpr 1 a device pixel is 1.5 units, so a bar symmetric about x 12 has
+// every edge on a pixel only when gap / 2, w and h / 2 are multiples of 1.5:
+// gap 3 or 6, w 1.5 or 3, h 6, 9 or 12. The settings below are that lattice's
+// usable points, each one idea against the shipped mark.
+export const PAUSED_16_CANDIDATES = [
+  {
+    id: "on-12",
+    before: true,
+    superseded: "2026-12-06: shipped in 2.18.0 only, replaced by on-16",
+    idea: "shipped in 2.18.0, superseded: every bar edge on a whole pixel at 12",
+    note: "bars 2 wide and 8 tall, 4 apart (x 8 to 10 and 14 to 16, y 8 to 16). At 16 and dpr 1 each bar edge lands a third of a pixel off, so each bar draws as two grey columns",
+    risk: "soft at 16 on 1x and 2x, the size both #1366 surfaces now draw it at",
+  },
+  {
+    id: "on-16",
+    // Signed off 2026-12-06 in the Design column (branding #28) on the page's
+    // recommendation, round corners, and promoted the same day: PAUSED_DEFAULT
+    // names it. Deleting the draft flag was the promotion.
+    selected: "2026-12-06",
+    idea: "every bar edge on a whole pixel at 16, round 1's D reopened",
+    note: "bars 3 wide and 9 tall, 3 apart (x 7.5 to 10.5 and 13.5 to 16.5, y 7.5 to 16.5). At 16 and dpr 1 each bar is exactly 2px wide and 6px tall with a 2px gap; the same at 2x. The owner's measured candidate",
+    risk: "round 1's remaining reason: the bars are 2px against the ring's 1.33px stroke, so the interior outweighs the outline. At 12 every edge lands a quarter pixel off, and at 16 on 1.5x half a pixel off",
+  },
+  {
+    id: "on-16-light",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off. Crisp at 16, but at the 12px floor its 0.75px bars and 1.5px gap merge into one grey block, the failure round 1 rejected as-proposed and stroke-weight for",
+    idea: "bars at the ring's weight, every edge on a whole pixel at 16",
+    note: "bars 1.5 wide and 9 tall, 3 apart (x 9 to 10.5 and 13.5 to 15, y 7.5 to 16.5). At 16 and dpr 1 each bar is exactly 1px wide with a 2px gap, lighter than the ring's 1.33px stroke rather than heavier",
+    risk: "the lightest interior, and at the 12px floor its 0.75px bars and 1.5px gap merge into one grey block",
+  },
+  {
+    id: "on-16-square",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off (decision 2, round). It differs from on-16 only in the corner pixels, which is hard to see at true size, and it would be the first square corner in a set drawn with round caps and joins, beside a pause button whose bars are round",
+    idea: "on-16 with square corners",
+    note: "on-16's bars exactly, rx 0. At 16 a 1-unit corner radius on a 2px bar greys the corner pixels of every bar's top and bottom row; square corners make each bar a solid 2 by 6 block. Judge it on the pixel sheet: the softness numbers read straight edges only and cannot see corners",
+    risk: "the first square corner in the set, whose strokes have round caps and joins, and the pause button's bars are round",
+  },
+  {
+    id: "on-3",
+    draft: true,
+    retired: "2026-12-06: not chosen at sign-off. The only setting sharp at 16 on 1x, 1.5x and 2x, but its bars sit 0.67px inside the ring at 16 and run into it, so the sign reads as a barred circle, with the loosest gap of the five",
+    idea: "every bar edge on a whole pixel at 16 on 1x, 1.5x and 2x",
+    note: "edges on multiples of 3 units: bars 3 wide and 12 tall, 6 apart (x 6 to 9 and 15 to 18, y 6 to 18). The only setting sharp at 16 on all three common Windows scalings",
+    risk: "the bars sit 1 unit, 0.67px at 16, inside the ring's inner edge on all four sides and run into it, so the sign reads as a barred circle, and the 4px gap is the loosest pause sign of the five",
+  },
+];
+
 // The shipped setting. agent-paused in d1 is paused() with no argument, so this
-// is the one place the pick is named.
-export const PAUSED_DEFAULT = "on-12";
+// is the one place the pick is named. on-16 since 2026-12-06 (round 2, branding
+// #28); on-12 in 2.18.0.
+export const PAUSED_DEFAULT = "on-16";
 
 /** The two bars of a paused candidate, as solid rects. */
 export const pausedBars = (id = PAUSED_DEFAULT) => {
   const b = PAUSED_BARS[id];
   if (!b) throw new Error(`no paused candidate "${id}"`);
   const y = CX - b.h / 2;
-  return solidRect(CX - b.gap / 2 - b.w, y, b.w, b.h, b.w / 2) + solidRect(CX + b.gap / 2, y, b.w, b.h, b.w / 2);
+  const rx = b.rx ?? b.w / 2;
+  return solidRect(CX - b.gap / 2 - b.w, y, b.w, b.h, rx) + solidRect(CX + b.gap / 2, y, b.w, b.h, rx);
 };
 
 /**
@@ -2761,7 +2868,8 @@ export const DIRECTIONS = [
       // read `file`, `reducedMotion` and `minPx`, not this field.
       { id: "agent-stopped", role: "stopped, needs you", silhouette: "flag", state: "waiting", tone: "attention", ...stopped(), motion: null, rest: REST_STATIC },
       // Added 2026-12-06 (Kangentic #1366): the agent is paused. agent-working's
-      // ring, closed and still, with two bars inside (PAUSED_DEFAULT, on-12). The
+      // ring, closed and still, with two bars inside (PAUSED_DEFAULT: on-16 since
+      // round 2, branding #28; on-12 in 2.18.0). The
       // first agent mark whose tone is `rest` (workflow-idle is the only other
       // mark with that default): a paused agent is neither running nor waiting
       // on you. A
@@ -2769,7 +2877,9 @@ export const DIRECTIONS = [
       // working, never folded into the envelope's idle count, and a paused card's
       // footer draws it in place of lucide's CirclePause. It is not the pause
       // button, which stays control-pause-* at r 10. Signed off from
-      // exploration/activity/paused.html; the record is at PAUSED_BARS above.
+      // exploration/activity/paused.html, and its bars again from paused-16.html
+      // for the 16px both #1366 surfaces draw it at; the record is at PAUSED_BARS
+      // and PAUSED_16_CANDIDATES above.
       { id: "agent-paused", role: "paused; the paused count", silhouette: "ring", state: "paused", tone: "rest", ...paused(), motion: null, rest: REST_STATIC },
       // Everything else is one silhouette in two states, named explicitly rather
       // than left for a consumer to compose out of a tone and an animation
