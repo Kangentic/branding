@@ -2,6 +2,24 @@
 
 <!-- releases -->
 
+## [v2.19.0] - 2026-12-06
+
+### Features
+- Redraw `agent-paused`'s bars so they render crisp at 16px (ea93437, Kangentic
+  #1366). **One file changes in `assets/`**:
+  `assets/activity/agent-paused.svg`. `activity.json`, `activity.css`, the ring
+  and the other fourteen marks are byte-identical. Signed off 2026-12-06.
+  - The bars are now 3 units wide, 9 tall and 3 apart, at x 7.5 and 13.5. They
+    were 2 wide, 8 tall and 4 apart, at x 8 and 14.
+  - At 16px on 1x and 2x each bar is a solid 2px column with a 2px gap.
+  - At 16px on a 1.25x or 1.5x screen the bar edges are soft.
+  - A consumer that asserts the old bar positions in a test updates them with
+    the bump.
+
+### Other
+- Scope `agent-paused`'s measured distances to the review round each came from
+  (d3cbb54).
+
 ## [v2.18.0] - 2026-12-06
 
 ### Features
