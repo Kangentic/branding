@@ -119,28 +119,81 @@ is owned here to prevent.
     the only other mark whose default tone is `rest`), because a paused agent
     is neither running nor waiting on you. In a sidebar row it is the only
     grey mark: the Command Terminal's rest tone appears only while its activity
-    is unknown. The desktop draws it as a third count in each sidebar row, beside
-    the idle and working counts, at 16 (12 in a group row), and on a paused
-    card's footer at 12 in place of lucide's CirclePause.
-    - **The pick is C, `on-12`**: bars 2 wide and 8 tall, set 4 apart, at x 8
+    is unknown. The desktop draws it as a third count in each project row of
+    the sidebar, beside the idle and working counts, at 16, and on a paused
+    card's footer at 16 in place of lucide's CirclePause. 12 is the manifest
+    floor, not a size it draws at.
+    - Corrected 2026-12-06 (branding #28). This read "at 16 (12 in a group
+      row), and on a paused card's footer at 12". Round 1 was decided on those
+      sizes. The #1366 branch has no group-row paused count
+      (`SidebarPausedCount` renders only in `ProjectListItem`), and it moved
+      the footer from 12 to 16 because round 1's bars "were hard to make out
+      at the 12 of the footer's other icons" (`task-card-view.tsx:488`).
+    - **The pick is A, `on-16`, since round 2** (branding #28, signed off
+      2026-12-06 from `exploration/activity/paused-16.html`,
+      https://claude.ai/artifact/5VewkfM6tQGLMjumzv6bSs): bars 3 wide and 9
+      tall, set 3 apart, round corners (rx 1.5), at x 7.5 to 10.5 and 13.5 to
+      16.5, y 7.5 to 16.5. At 16px on 1x and 2x every bar edge falls on a whole
+      device pixel, so each bar is a solid 2px column with a 2px gap. Its ink is
+      0.98 of the envelope's at 16, against on-12's 0.85. It is round 1's D,
+      reopened on new information: the footer is now 16, not 12, and the owner
+      saw on-12 blur at 16 in use. **The accepted costs:** the bars are 2px
+      against the ring's 1.33px stroke, so the interior outweighs the outline,
+      which is round 1's other reason for rejecting D and still true; and the
+      bars are soft at 1.25x (softness 0.50) and tie with C as the softest at
+      1.5x (1.00). The owner's display is 1x. Every decision took the page's
+      recommendation: 1A, 2 round corners, 3 the pause button left as it is,
+      4 the manifest entry unchanged, 5 the ring stays r 9.
+    - **Rejected in round 2:**
+      - B, `on-16-light` (1.5 wide): crisp at 16, but at the 12px floor its
+        0.75px bars and 1.5px gap merge into one grey block.
+      - C, `on-16-square` (A with rx 0): only the corner pixels differ, which
+        is hard to see at true size, and it would be the set's first square
+        corner, beside a pause button whose bars are round.
+      - D, `on-3` (edges on multiples of 3, sharp at 1x, 1.5x and 2x): its bars
+        sit 0.67px inside the ring at 16 and run into it, so the sign reads as
+        a barred circle.
+      - Redrawing `control-pause-*` for 16: the button draws at 20 and its bars
+        are hinted for 20 through `CTRL`, so a 16px redraw would soften it where
+        it draws.
+      - A bigger ring, raised in review because the paused ring felt smaller
+        than the green working ring. It is the same circle, 13.3px of ink at
+        16; the difference is tone (grey against bright green) and the bars
+        filling the centre. r 10 is `control-pause-idle`'s ring and fails the
+        indicator keyline 3..21, and r 9.5 puts the outline off the integer
+        lattice. Neither was drawn.
+    - **A measured correction to the brief.** It said the envelope, ring and
+      terminal strokes land on whole pixels at 16 and the bars do not. Every
+      2-unit stroke is 1.33px at 16, so none of them does: the ring's side
+      edges score the same softness as on-12's bars (0.67). What A fixes is
+      COVERAGE: a 1.33px bar spreads over two columns at about two-thirds
+      strength, a 2px bar fills two columns. Checked on the running #1366
+      preview the same day at dpr 1: `ActivityMark` inlines the shipped bytes at
+      16 in zinc-400, and an 8x crop of its sidebar matches the page's on-12
+      row, so the blur was the geometry, not the integration.
+    - **Round 1's pick was C, `on-12`**, shipped in 2.18.0 only and superseded
+      by A above: bars 2 wide and 8 tall, set 4 apart, at x 8
       to 10 and 14 to 16, y 8 to 16. At 12px and dpr 1 every edge of the ring
       and both bars falls on a whole pixel, so the bars draw as two 1px bars
       with a 2px gap. The same holds at 16px on a 1.5x display and at 12px on
       2x. The accepted cost: at 16px on 1x and 2x the bar edges are soft and
       the sign sits a little loose.
-    - **Rejected:** A, the #1366 canvas as drawn (bars 2.2 wide, 2.4 apart),
-      because its 1.2px gap at 12 blurs the bars into one block, which fails
-      the footer. B, bars at the ring's own weight 2 apart, because at 12 its
-      edges sit half a pixel off and the 1px gap fills in. D, heavier bars on
+    - **Rejected in round 1:** A, the #1366 canvas as drawn (bars 2.2 wide, 2.4
+      apart), because its 1.2px gap at 12 blurs the bars into one block, which
+      fails the footer. B, bars at the ring's own weight 2 apart, because at 12
+      its edges sit half a pixel off and the 1px gap fills in. D, heavier bars on
       multiples of 1.5, sharpest at 16 on 1x and 2x, because its bars soften
-      at 12, where the footer draws, and outweigh the ring's stroke.
+      at 12, where the footer draws, and outweigh the ring's stroke. (D was
+      reopened and shipped in round 2, above: its first reason stopped holding
+      when the footer moved to 16.)
     - **This is not a re-litigation of d7 or the onGrid control.** Both used
       nearly this geometry: d7 (2026-07-28) to mean "finished, something here
       for you", which a pause sign cannot say, and the onGrid control
       (2026-07-29) as the pause button, which rendered about 10% small. Here
       the pause sign IS the meaning, and the button keeps r 10. Measured at
       true size, every setting sits 0.51 to 0.62 from `control-pause-idle` by
-      ink distance (C: 0.56 at 12px, 0.62 at 16px), nearly all of it r 9
+      ink distance (round 1's C: 0.56 at 12px, 0.62 at 16px; round 2's A,
+      shipped: 0.54 and 0.59), nearly all of it r 9
       against r 10: at one scale they are
       the same sign. Role and context separate them, a grey indicator beside a
       count against a 20px target in a header.
@@ -148,12 +201,20 @@ is owned here to prevent.
       hinting is a review claim, measured on the page with `strokeCoverage()`.
       They borrow no lucide proportion: CirclePause's bars sit at x 9 to 11 and
       13 to 15, so no `THIRD-PARTY-NOTICES.md` entry.
-    - Signed off 2026-12-06 from `exploration/activity/paused.html`, both
-      decisions on the page's recommendation: C, and the manifest entry as
+    - Round 1 signed off 2026-12-06 from `exploration/activity/paused.html`,
+      both decisions on the page's recommendation: C, and the manifest entry as
       written (state `paused`, tone `rest`, silhouette `ring`, floor 12,
-      static). The settings and their dated reasons are in
-      `PAUSED_CANDIDATES`; the generator throws if the page's C row ever
-      differs from the shipped mark.
+      static). Round 2 left the entry unchanged. The settings and their dated
+      reasons are in `PAUSED_CANDIDATES` (round 1) and `PAUSED_16_CANDIDATES`
+      (round 2). The generator throws if round 2's selected row ever differs
+      from the shipped mark, or if round 1's pick stops being round 2's
+      "before" row. `gen:activity` runs in the CI determinism gate, so both
+      throws block a merge. Verified to bite 2026-12-06 by pointing
+      `PAUSED_DEFAULT` back at `on-12`:
+
+      ```
+      Error: paused round 2: on-16's interior differs from the shipped agent-paused
+      ```
   - Corrected 2026-07-31. This read **18 x 14.4** from 2026-07-29 until the
     pixel-hinting round replaced that box; see the hinting bullet below for
     what moved it and what the move cost.
