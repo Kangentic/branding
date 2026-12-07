@@ -139,9 +139,10 @@ is owned here to prevent.
       reopened on new information: the footer is now 16, not 12, and the owner
       saw on-12 blur at 16 in use. **The accepted costs:** the bars are 2px
       against the ring's 1.33px stroke, so the interior outweighs the outline,
-      which is round 1's other reason for rejecting D and still true; and the
-      bars are soft at 1.25x (softness 0.50) and tie with C as the softest at
-      1.5x (1.00). The owner's display is 1x. Every decision took the page's
+      which is round 1's other reason for rejecting D and still true; and at
+      1.5x every bar edge lands on a half pixel (softness 1.00, where on-12
+      scored 0.00), while at 1.25x they stay soft (0.50, against on-12's
+      0.67). The owner's display is 1x. Every decision took the page's
       recommendation: 1A, 2 round corners, 3 the pause button left as it is,
       4 the manifest entry unchanged, 5 the ring stays r 9.
     - **Rejected in round 2:**
@@ -191,9 +192,10 @@ is owned here to prevent.
       for you", which a pause sign cannot say, and the onGrid control
       (2026-07-29) as the pause button, which rendered about 10% small. Here
       the pause sign IS the meaning, and the button keeps r 10. Measured at
-      true size, every setting sits 0.51 to 0.62 from `control-pause-idle` by
-      ink distance (round 1's C: 0.56 at 12px, 0.62 at 16px; round 2's A,
-      shipped: 0.54 and 0.59), nearly all of it r 9
+      true size, every round 1 setting sits 0.51 to 0.62 from
+      `control-pause-idle` by ink distance (round 1's C: 0.56 at 12px, 0.62 at
+      16px; round 2's A, shipped: 0.54 and 0.59, from the distance tables on
+      `paused-16.html`), nearly all of it r 9
       against r 10: at one scale they are
       the same sign. Role and context separate them, a grey indicator beside a
       count against a 20px target in a header.
